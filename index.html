@@ -25,7 +25,7 @@ h2{font:800 22px Georgia,serif;text-align:center;color:#ecbc4b;margin:8px 0}
 .btn{font:inherit;font-weight:800;font-size:17px;border:0;border-radius:12px;min-height:48px;padding:8px 16px;background:#e9e4d4;color:#17241e;cursor:pointer}
 .btn.gold{background:#ecbc4b}.btn.red{background:#e2503f;color:#fff}.btn:disabled{opacity:.35;cursor:default}
 .actions{display:flex;gap:8px;justify-content:center;margin:8px 0;flex-wrap:wrap}
-.game{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;background:linear-gradient(120deg,#1f6b4c,#14503a);color:#fff;border:1px solid #3c7d62;border-radius:14px;padding:14px;margin:8px 0;cursor:pointer;font:inherit}
+.game{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;background:linear-gradient(120deg,#1f6b4c,#14503a);color:#fff;border:1px solid #3c7d62;border-radius:14px;padding:9px 14px;margin:6px 0;cursor:pointer;font:inherit}
 .game b{font-size:20px;display:block}.game em{font-style:normal;text-align:right;color:#ecbc4b;font-weight:800;font-size:22px;white-space:nowrap}.game em small{display:block;font-size:12px;color:#d6e6de}
 table{width:100%;border-collapse:collapse;margin:8px 0}td{padding:5px 10px;border-bottom:1px solid #ffffff22}td+td{text-align:right;font-weight:800}
 tr.me td{background:#ecbc4b33}
@@ -67,6 +67,9 @@ button.card{cursor:pointer}
 .seats{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;min-height:74px}.seat.on b{color:#ffd75e;text-decoration:underline}
 .pile{display:flex;gap:3px;justify-content:center;align-items:flex-end;flex-wrap:wrap;min-height:68px;margin-top:4px}
 .melds{display:flex;gap:3px;justify-content:center;flex-wrap:wrap}
+.pair{display:flex;gap:8px;margin:4px 0}.pair .btn{flex:1;font-size:16px}
+.name{display:block;margin:10px auto;font:inherit;font-size:18px;padding:10px;border-radius:10px;border:1px solid #2f5545;width:230px;text-align:center}
+.urlbox{word-break:break-all;background:#000a;border-radius:10px;padding:10px;margin:8px 0;text-align:center;user-select:all}
 footer{text-align:center;color:#7d9a8d;font-size:11px;margin-top:6px}
 </style>
 </head>
@@ -74,7 +77,7 @@ footer{text-align:center;color:#7d9a8d;font-size:11px;margin-top:6px}
 <div class="wrap">
 <header><h1>THE BOOMBINO</h1><div class="pill"><span id="bal"></span> chips</div></header>
 <main id="app"></main>
-<footer>Prototype. Play chips only, no cash value. Every other player is a computer.</footer>
+<footer>Prototype. Play chips only, no cash value. Tournament opponents are computers.</footer>
 </div>
 <script>
 'use strict';
@@ -145,11 +148,12 @@ const GAMES={
 const potOf=g=>g.field*g.buy*9/10;
 let T=null;
 function lobby(){
-  token++;T=null;clearSave();pay(0);
-  app.innerHTML=`<h2>Today's tournaments</h2>`+
+  endFriend();token++;T=null;clearSave();pay(0);
+  app.innerHTML=`<h2>Today's tournaments</h2><div class="pair"><button class="btn gold" id="friend">Play a friend</button><button class="btn" id="invite">Invite a friend</button></div>`+
    Object.entries(GAMES).map(([k,g])=>`<button class="game" data-k="${k}"><span><b>${g.title}</b>${g.field} players · ${g.buy} chip buy-in</span><em>${g.pays[0][1]}<small>top prize</small></em></button>`).join('')+
    (bank<20?'<div class="actions"><button class="btn gold" id="refill">Low on chips. Top up to 1,000</button></div>':'');
   bind('.game',e=>info(e.dataset.k));
+  bind('#friend',friendStart);bind('#invite',inviteScreen);
   bind('#refill',()=>{pay(1000-bank);lobby();});
 }
 function info(k){
@@ -753,7 +757,215 @@ function solEnd(){
   const shown=list.slice(0,5).map((x,i)=>[x,i+1]);if(place>5)shown.push([list[place-1],place]);
   finish(prize,`You placed ${ord(place)} of 100`,`<table>${shown.map(([x,n])=>`<tr class="${x.me?'me':''}"><td>${n}. ${x.name}</td><td>${x.cards} cards</td></tr>`).join('')}</table><p class="center small">Ties go to the faster time.</p>`);
 }
-if(!resume())lobby();
+/* ===== invite a friend, and a private gin table for two ===== */
+// The person who makes the table deals and checks every move; the friend's phone connects straight to it.
+// Fine for a friendly game. It is not secure enough for money.
+const TKEY='boomTable';
+let P=null;
+const base=()=>location.origin+location.pathname;
+const cleanName=s=>String(s||'').replace(/[^\p{L}\p{N} '.-]/gu,'').trim().slice(0,12);
+const randCode=()=>[...crypto.getRandomValues(new Uint8Array(10))].map(n=>'abcdefghjkmnpqrstuvwxyz23456789'[n%31]).join('');
+const sess={get(k){try{return JSON.parse(sessionStorage.getItem(k))}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{sessionStorage.removeItem(k)}catch(e){}}};
+const myName=()=>{try{return localStorage.getItem('boomName')||''}catch(e){return ''}};
+function readName(){const n=cleanName($('#name').value);try{localStorage.setItem('boomName',n)}catch(e){}return n;}
+async function shareLink(url,text){
+  if(navigator.share){try{await navigator.share({title:'The Boombino',text,url});return;}catch(e){if(e.name==='AbortError')return;}}
+  const note=$('#note');
+  try{await navigator.clipboard.writeText(url);if(note)note.textContent='Link copied. Paste it into a text or email.';}
+  catch(e){if(note)note.textContent='Press and hold the link to copy it.';}
+}
+function inviteScreen(){
+  token++;
+  app.innerHTML=`<h2>Invite a friend</h2><p class="center">Send them the game. No account or download.</p><div class="urlbox">${base()}</div>
+  <div class="actions"><button class="btn" id="back">Back</button><button class="btn gold" id="share">Send the link</button></div><div class="center small" id="note"></div>`;
+  bind('#back',lobby);bind('#share',()=>shareLink(base(),'Come play cards with me on The Boombino.'));
+}
+const privacy='<p class="center small">Your two phones connect through a free service called PeerJS. Your friend\'s device may be able to see your internet address, so only play with people you know.</p>';
+function friendStart(){
+  token++;
+  app.innerHTML=`<h2>Play a friend</h2><p class="center">A private gin rummy table for two. No chips at stake.</p>
+  <input class="name" id="name" maxlength="12" placeholder="Your first name" aria-label="Your first name" value="${cleanName(myName())}">
+  <div class="actions"><button class="btn" id="back">Back</button><button class="btn gold" id="make">Make a table</button></div>${privacy}`;
+  bind('#back',lobby);bind('#make',()=>hostTable(readName()));
+}
+function joinScreen(code){
+  token++;pay(0);
+  app.innerHTML=`<h2>You're invited</h2><p class="center">A friend wants to play gin rummy with you. No chips at stake.</p>
+  <input class="name" id="name" maxlength="12" placeholder="Your first name" aria-label="Your first name" value="${cleanName(myName())}">
+  <div class="actions"><button class="btn" id="back">Not now</button><button class="btn gold" id="join">Join the table</button></div>${privacy}`;
+  bind('#back',leaveFriend);bind('#join',()=>joinTable(code,readName()));
+}
+function loadPeer(){
+  if(window.Peer)return Promise.resolve();
+  return new Promise((ok,no)=>{const s=document.createElement('script');s.src='peerjs.min.js';s.onload=ok;s.onerror=()=>{s.remove();no();};document.head.appendChild(s);});
+}
+async function startPeer(p){
+  friendRender();
+  try{await loadPeer();}catch(e){if(P===p){p.note='Could not load the friend feature. Check your internet, then leave and try again.';friendRender();}return;}
+  if(P!==p)return;
+  p.ready=true;openPeer(p);
+}
+function hostTable(name,kept){
+  token++;T=null;
+  P={host:true,code:kept?kept.code:randCode(),F:kept?kept.F:null,guestKey:kept?kept.guestKey:null,name,conn:null,view:null,sel:null,note:'',tried:0};
+  if(P.F){P.view=viewFor(P.F,0);P.note='Waiting for your friend to reconnect...';}
+  keep();startPeer(P);
+}
+function joinTable(code,name){
+  token++;T=null;
+  let key=sess.get('boomKey');if(!key){key=randCode();sess.set('boomKey',key);}
+  P={host:false,code,key,name,conn:null,view:null,sel:null,note:'Joining your friend...',tried:0};
+  startPeer(P);
+}
+const keep=()=>{if(P&&P.host)sess.set(TKEY,{code:P.code,F:P.F,guestKey:P.guestKey,name:P.name});};
+const online=()=>!!(P&&P.conn&&P.conn.open);
+function openPeer(p){
+  if(P!==p)return;
+  if(p.peer&&!p.peer.destroyed)p.peer.destroy();
+  const peer=p.peer=p.host?new Peer('boombino-'+p.code):new Peer();
+  peer.on('open',()=>{if(P!==p||p.peer!==peer)return;p.open=true;if(p.host)friendRender();else dial(p);});
+  peer.on('connection',c=>{
+    if(!p.host)return c.close();
+    c.on('data',m=>hostData(p,c,m));
+    c.on('close',()=>{if(P===p&&p.conn===c){p.conn=null;p.note='Your friend dropped off. Waiting for them to come back...';friendRender();}});
+  });
+  peer.on('error',e=>{
+    if(P!==p||online())return;
+    p.note=e.type==='peer-unavailable'?'The table is not open yet. Ask your friend to keep their Boombino page open. Still trying...':'Having trouble connecting. Still trying...';
+    friendRender();
+  });
+}
+// phones pause pages in the background, so keep checking the connection
+setInterval(()=>{
+  const p=P;if(!p||!p.ready)return;
+  if(!p.peer||p.peer.destroyed)return openPeer(p);
+  if(p.peer.disconnected)return p.peer.reconnect();
+  if(!p.host&&p.peer.open&&!online()&&Date.now()-p.tried>6000)dial(p);
+},3000);
+function dial(p){
+  p.tried=Date.now();
+  const old=p.conn;p.conn=null;if(old)old.close();
+  const c=p.conn=p.peer.connect('boombino-'+p.code,{reliable:true,serialization:'json'});
+  c.on('open',()=>c.send({type:'hello',name:p.name,key:p.key}));
+  c.on('data',m=>{
+    if(P!==p||p.conn!==c)return;
+    if(m.type==='full'){p.full=true;p.ready=false;p.view=null;p.note='That table already has two players.';return friendRender();}
+    if(m.type==='view'){if(!p.view||p.view.n!==m.v.n||p.view.step!==m.v.step)p.sel=null;p.view=m.v;p.note='';friendRender();}
+  });
+  c.on('close',()=>{if(P===p&&p.conn===c){p.conn=null;p.note='Lost the connection. Trying again...';friendRender();}});
+}
+function hostData(p,c,m){
+  if(P!==p||!m)return;
+  if(m.type==='hello'){
+    if(online()&&p.conn!==c&&p.guestKey!==m.key){c.send({type:'full'});return;}
+    const old=p.conn;p.conn=c;p.guestKey=m.key;if(old&&old!==c)old.close();
+    const foe=cleanName(m.name)||'Your friend';
+    if(!p.F)deal(p,foe);else p.F.names[1]=foe;
+    p.note='';return sync(p);
+  }
+  if(p.conn===c)act(p,1,m);
+}
+function deal(p,foe){
+  const old=p.F,stock=shuffle([...Array(52).keys()]),hands=[stock.splice(0,10),stock.splice(0,10)];
+  p.sel=null;
+  p.F={n:old?old.n+1:1,stock,hands,pile:[stock.pop()],turn:old?1-old.first:Math.random()*2|0,step:'draw',drawn:null,banned:-1,last:null,result:null,wins:old?old.wins:[0,0],names:[p.name||'Your friend',foe]};
+  p.F.first=p.F.turn;
+}
+function act(p,seat,m){
+  const F=p.F;if(!F)return;
+  if(m.type==='again'){if(F.step==='done'){deal(p,F.names[1]);sync(p);}return;}
+  if(F.turn!==seat)return;
+  const hand=F.hands[seat];
+  if(m.type==='draw'&&F.step==='draw'){
+    const up=!!m.up;if(up&&!F.pile.length)return;
+    const c=up?F.pile.pop():F.stock.pop();
+    hand.push(c);F.drawn=c;F.banned=up?c:-1;F.step='discard';F.last={seat,k:'draw',up,c};
+  }else if(m.type==='discard'&&F.step==='discard'){
+    const c=m.card;if(!hand.includes(c)||c===F.banned)return;
+    if(m.knock&&best(hand.filter(x=>x!==c)).pts>10)return;
+    hand.splice(hand.indexOf(c),1);F.pile.push(c);F.drawn=null;F.banned=-1;F.last={seat,k:'toss',c};
+    if(m.knock)endHand(F,seat);else if(F.stock.length<=2)endHand(F,-1);else{F.turn=1-seat;F.step='draw';}
+  }else return;
+  sync(p);
+}
+function endHand(F,knocker){
+  let h,winner,gin=false;
+  if(knocker<0){h=[best(F.hands[0]),best(F.hands[1])];winner=h[0].pts<h[1].pts?0:h[1].pts<h[0].pts?1:-1;}
+  else{const r=showdown(F.hands[knocker],F.hands[1-knocker]);h=[];h[knocker]=r.k;h[1-knocker]=r.d;winner=r.knockerWins?knocker:1-knocker;gin=r.gin;}
+  if(winner>=0)F.wins[winner]++;
+  F.step='done';F.result={h,winner,knocker,gin};
+}
+// each player is only sent their own cards until the hand is over
+function viewFor(F,s){
+  const l=F.last,r=F.result;
+  return {n:F.n,hand:F.hands[s],foe:F.names[1-s],myTurn:F.turn===s,step:F.step,drawn:F.turn===s?F.drawn:null,banned:F.turn===s?F.banned:-1,
+    top:F.pile.length?F.pile[F.pile.length-1]:null,left:F.stock.length,wins:[F.wins[s],F.wins[1-s]],
+    last:l?{mine:l.seat===s,k:l.k,up:l.up,c:l.k==='draw'&&!l.up&&l.seat!==s?null:l.c}:null,
+    result:r?{mine:r.h[s],theirs:r.h[1-s],won:r.winner===s,tie:r.winner<0,iKnocked:r.knocker===s,deckOut:r.knocker<0,gin:r.gin}:null};
+}
+function sync(p){
+  keep();p.view=viewFor(p.F,0);
+  if(online())p.conn.send({type:'view',v:viewFor(p.F,1)});
+  friendRender();
+}
+function move(m){if(!P||!online())return;if(P.host)act(P,0,m);else P.conn.send(m);}
+function friendRender(){
+  const p=P;if(!p)return;
+  const head=`<div class="strip"><span><b>Gin Rummy</b> · friendly game</span><button class="link" id="leave">${Date.now()-armed<4000?'Tap again to leave':'Leave'}</button></div>`;
+  const bindOut=()=>bind('#leave',e=>{if(!p.view||Date.now()-armed<4000){armed=0;leaveFriend();}else{armed=Date.now();e.textContent='Tap again to leave';}});
+  const v=p.view;
+  if(!v){
+    const url=base()+'?table='+p.code;
+    if(p.host&&p.open){
+      app.innerHTML=`${head}<h2>Your table is ready</h2><p class="center">Text this link to one friend. Keep this page open.</p><div class="urlbox">${url}</div>
+      <div class="actions"><button class="btn gold" id="share">Send the link</button></div><div class="center small" id="note"></div><div class="banner">Waiting for your friend to join...</div>`;
+      bind('#share',()=>shareLink(url,'Play gin rummy with me on The Boombino.'));
+    }else app.innerHTML=`${head}<h2>${p.host?'Making your table':'Joining'}</h2><div class="banner">${p.note||'One moment...'}</div>`;
+    return bindOut();
+  }
+  const on=online(),score=`<div class="center small">Hands won: you <b>${v.wins[0]}</b>, ${v.foe} <b>${v.wins[1]}</b></div>`;
+  if(v.step==='done'){
+    const r=v.result,who=r.iKnocked?'You':v.foe;
+    const title=r.deckOut?(r.tie?'Deck ran out. Dead even.':r.won?'Deck ran out. You win!':`Deck ran out. ${v.foe} wins.`):r.gin?`${who} went GIN!`:r.won===r.iKnocked?`${who} knocked and won`:`UNDERCUT! ${who} knocked and got beaten`;
+    const show=h=>`<div class="row">${h.melds.map(m=>`<div class="set">${m.map(c=>card(c)).join('')}</div>`).join('')}${[...h.rest].sort((a,b)=>a-b).map(c=>card(c)).join('')}</div>${h.laid&&h.laid.length?`<div class="center small">Laid off: ${h.laid.map(nm).join(' ')}</div>`:''}`;
+    app.innerHTML=`${head}<h2>${title}</h2><div class="banner">${on?(r.tie?'Nobody wins this one.':r.won?'You win the hand!':v.foe+' wins the hand.'):p.note}</div>
+    <p class="center">${v.foe}: <b>${pt(r.theirs.pts)}</b></p>${show(r.theirs)}<p class="center">You: <b>${pt(r.mine.pts)}</b></p>${show(r.mine)}${score}
+    <div class="actions"><button class="btn gold" id="again" ${on?'':'disabled'}>Deal again</button></div>`;
+    bindOut();return bind('#again',()=>move({type:'again'}));
+  }
+  const show=best(v.hand),drawing=on&&v.myTurn&&v.step==='draw',tossing=on&&v.myTurn&&v.step==='discard';
+  if(!v.hand.includes(p.sel))p.sel=null;
+  const after=tossing&&p.sel!==null?best(v.hand.filter(c=>c!==p.sel)).pts:null;
+  const cls=c=>(c===p.sel?'sel':'')+(c===v.drawn?' new':'');
+  const rest=[...show.rest].sort((a,b)=>S(a)-S(b)||a-b);
+  const banner=!on?p.note:drawing?'Your turn. Tap the DECK or the FACE-UP card':!v.myTurn?`${v.foe} is playing...`:p.sel===null?'Tap the card you want to throw away':after===0?'GIN! Hit the red button':after<=10?`You can knock with ${pt(after)}`:`Throwing ${nm(p.sel)} leaves ${pt(after)}`;
+  const l=v.last,log=!l?(v.myTurn?'You go first.':v.foe+' goes first.'):l.k==='toss'?`${l.mine?'You':v.foe} threw away ${nm(l.c)}.`:l.mine?`You picked up ${nm(l.c)} (shaded blue).`:l.up?`${v.foe} took the ${nm(l.c)}.`:`${v.foe} took a card from the deck.`;
+  app.innerHTML=`${head}<div class="felt"><div class="center">Against <b>${v.foe}</b></div>
+  <div class="row"><button class="card back ${drawing?'go':''}" id="stock">Deck</button>${v.top!==null?card(v.top,drawing?'go':'','button','id="up"'):'<div class="card empty"></div>'}</div>
+  <div class="banner">${banner}</div>
+  <div class="row" id="hand">${show.melds.map(m=>`<div class="set">${m.map(c=>card(c,cls(c),'button')).join('')}</div>`).join('')}${rest.map(c=>card(c,cls(c),'button')).join('')}</div>
+  <div class="center small">Green boxes are matched. Unmatched: <b>${pt(show.pts)}</b>. Knock at 10 or less.</div></div>
+  <div class="actions"><button class="btn" id="toss" ${tossing&&p.sel!==null?'':'disabled'}>Throw away</button><button class="btn red" id="knock" ${after!==null&&after<=10?'':'disabled'}>${after===0?'GIN!':'Knock'}</button></div>
+  <div class="center small">${log}</div>${score}`;
+  bindOut();
+  if(drawing){bind('#stock',()=>move({type:'draw',up:false}));bind('#up',()=>move({type:'draw',up:true}));}
+  bind('#hand button.card',b=>{if(!tossing){if(drawing)$('.banner').textContent='Take a card first: tap the DECK or FACE-UP card';return;}const c=+b.dataset.c;if(c===v.banned){$('.banner').textContent='You just picked that up. Throw a different card.';return;}p.sel=c;friendRender();});
+  const toss=knock=>{if(p.sel===null)return;const c=p.sel;p.sel=null;move({type:'discard',card:c,knock});};
+  bind('#toss',()=>toss(false));bind('#knock',()=>toss(true));
+}
+function endFriend(){
+  const p=P;if(!p)return;P=null;
+  if(p.peer)p.peer.destroy();
+  if(p.host)sess.del(TKEY);
+  history.replaceState(null,'',location.pathname);
+}
+// leaving a friend table keeps any tournament you had going
+function leaveFriend(){endFriend();history.replaceState(null,'',location.pathname);if(!resume())lobby();}
+
+const invited=new URLSearchParams(location.search).get('table'),kept=sess.get(TKEY);
+if(invited&&/^[a-z0-9]{10}$/.test(invited))joinScreen(invited);
+else if(kept){pay(0);hostTable(kept.name,kept);}
+else if(!resume())lobby();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
