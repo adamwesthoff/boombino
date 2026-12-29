@@ -2,119 +2,177 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The Boombino</title>
-<meta name="theme-color" content="#0b1a14">
+<meta name="theme-color" content="#f6f2e9">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Boombino">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<meta name="robots" content="noindex">
 <style>
+:root{--paper:#f6f2e9;--sheet:#fffdf8;--ink:#1d1b17;--soft:#4c463c;--rule:#cbc1ab;--green:#1e4636;--red:#9b1c28;--mark:#b58214;
+--serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif}
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:#0b1a14;color:#f4f1e6;font:15px/1.35 system-ui,Segoe UI,sans-serif;padding:6px 8px}
-.wrap{max-width:464px;margin:0 auto}
-header{display:flex;justify-content:space-between;align-items:center;height:34px}
-h1{font:900 min(18px,4.4vw) Georgia,serif;white-space:nowrap;color:#ecbc4b;letter-spacing:1px}
-.pill{white-space:nowrap;border:1px solid #2f5545;border-radius:99px;padding:2px 12px;font-weight:800}
-h2{font:800 22px Georgia,serif;text-align:center;color:#ecbc4b;margin:8px 0}
-.center{text-align:center;margin:6px 0}
-.small{font-size:12px;color:#b9d2c6}
-.btn{font:inherit;font-weight:800;font-size:17px;border:0;border-radius:12px;min-height:48px;padding:8px 16px;background:#e9e4d4;color:#17241e;cursor:pointer}
-.btn.gold{background:#ecbc4b}.btn.red{background:#e2503f;color:#fff}.btn:disabled{opacity:.35;cursor:default}
-.actions{display:flex;gap:8px;justify-content:center;margin:8px 0;flex-wrap:wrap}
-.game{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;background:linear-gradient(120deg,#1f6b4c,#14503a);color:#fff;border:1px solid #3c7d62;border-radius:14px;padding:9px 14px;margin:6px 0;cursor:pointer;font:inherit}
-.game b{font-size:20px;display:block}.game em{font-style:normal;text-align:right;color:#ecbc4b;font-weight:800;font-size:22px;white-space:nowrap}.game em small{display:block;font-size:12px;color:#d6e6de}
-table{width:100%;border-collapse:collapse;margin:8px 0}td{padding:5px 10px;border-bottom:1px solid #ffffff22}td+td{text-align:right;font-weight:800}
-tr.me td{background:#ecbc4b33}
-.strip{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#b9d2c6;min-height:28px}
-.strip b{color:#ecbc4b;font-size:14px}
-.link{background:none;border:1px solid #ffffff40;border-radius:8px;color:#b9d2c6;font:inherit;font-size:12px;padding:4px 10px;cursor:pointer}
-.card{width:min(54px,calc((100vw - 72px)/7));height:72px;border-radius:7px;background:#fdfbf4;color:#161616;border:1px solid #999;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;font:800 22px/1.05 system-ui,Segoe UI,sans-serif;position:relative;box-shadow:0 2px 3px #0006;padding:0;flex:none}
-.card span{font-size:27px}
-.card.red{color:#c4202c}
+body{background:var(--paper);color:var(--ink);font:20px/1.45 var(--serif);padding:0 12px 16px}
+.wrap{max-width:560px;margin:0 auto}
+button,input{font-family:var(--serif)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--mark);outline-offset:2px}
+header{text-align:center;padding:16px 0 10px;border-bottom:3px double var(--rule);margin-bottom:16px}
+h1{font:400 clamp(24px,7vw,32px)/1.15 var(--serif);letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
+.wrap:has(.strip) header{display:none}
+h2{font:700 32px/1.2 var(--serif);text-align:center;margin:6px 0}
+h3{font:400 21px var(--serif);text-align:center;color:var(--soft);margin:0 0 10px}
+.center{text-align:center;margin:8px 0}
+.small{font-size:17px;color:var(--soft)}
+.label{text-align:center;font-style:italic;color:var(--soft)}
+.lead{text-align:center;font-size:22px;margin:10px auto;max-width:24em}
+.when{text-align:center;font-size:22px;margin:2px 0}
+.note,.foot{text-align:center;font-size:17px;color:var(--soft);margin-top:18px}
+
+.btn{font:700 21px var(--serif);border:2px solid var(--ink);border-radius:4px;min-height:60px;padding:8px 20px;background:var(--sheet);color:var(--ink);cursor:pointer}
+.btn.primary,.btn.gold{background:var(--green);border-color:var(--green);color:#fdfaf1}
+.btn.red{background:var(--red);border-color:var(--red);color:#fff}
+.btn:disabled{opacity:.35;cursor:default}
+.btn.wide{display:block;width:100%}
+.stack{display:flex;flex-direction:column;gap:12px;max-width:360px;margin:16px auto 0}
+.actions{display:flex;gap:10px;justify-content:center;margin:12px 0;flex-wrap:wrap}
+.pair{display:flex;gap:12px;margin-top:24px}.pair .btn{flex:1}
+.crumb,.quiet{background:none;border:0;color:var(--green);font-size:20px;text-decoration:underline;text-underline-offset:5px;cursor:pointer;min-height:48px}
+.quiet{display:block;margin:14px auto 0;font-size:17px;color:var(--soft)}
+.mid{padding-top:28px}
+
+.night{background:var(--sheet);border:1px solid var(--rule);outline:1px solid var(--rule);outline-offset:4px;padding:12px 14px 16px;margin:4px 4px 22px;text-align:center}
+.night h2{margin:0}
+.night .stack{margin-top:10px}
+.games{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.game{display:flex;align-items:center;gap:9px;text-align:left;background:var(--sheet);border:1px solid var(--rule);border-radius:4px;min-height:72px;padding:8px 10px;font-size:20px;font-weight:700;color:var(--ink);cursor:pointer;line-height:1.2}
+.game:hover,.list button:hover{border-color:var(--ink)}
+.mini-card{display:inline-flex;flex:none;flex-direction:column;align-items:center;justify-content:center;width:32px;height:48px;border:1px solid #8d8575;border-radius:4px;background:#fff;font:700 18px/1 var(--serif);color:var(--ink)}
+.mini-card i{font-style:normal;font-size:19px}
+.mini-card.red{color:var(--red)}
+.title{display:flex;align-items:center;justify-content:center;gap:14px;margin:8px 0}.title h2{margin:0}
+.list button{display:block;width:100%;text-align:left;background:var(--sheet);border:1px solid var(--rule);border-radius:4px;padding:12px 16px;margin-bottom:10px;cursor:pointer;color:var(--ink);font-size:20px}
+.list b{display:block;font-size:23px}.list span{color:var(--soft)}
+.step{font-size:28px;line-height:1.4;text-align:center;margin:20px auto;min-height:5.6em;display:flex;align-items:center;justify-content:center;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:16px 8px}
+
+table{width:100%;border-collapse:collapse;margin:14px 0}
+td{padding:10px;border-bottom:1px solid var(--rule)}td+td{text-align:right;font-weight:700}
+tr.me td{background:#ece3c8}
+.strip{display:flex;justify-content:space-between;align-items:center;font-size:18px;color:var(--soft);min-height:52px;gap:8px}
+.strip b{color:var(--ink)}
+.link{background:var(--sheet);border:1px solid var(--rule);border-radius:4px;color:var(--ink);font:18px var(--serif);min-height:44px;padding:4px 16px;cursor:pointer;flex:none}
+
+.felt{background:var(--green);border-radius:6px;padding:6px;color:#f6f2e9}
+.felt .small,.felt .center.small{color:#e6e0cd}
+.banner{background:var(--sheet);color:var(--ink);border:1px solid var(--rule);border-radius:4px;padding:8px 10px;text-align:center;font-weight:700;min-height:46px;margin:6px 0}
+.card{width:min(60px,calc((100vw - 70px)/7));height:84px;border-radius:6px;background:#fff;color:#141414;border:1px solid #847d6e;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;font:700 25px/1.05 var(--serif);position:relative;padding:0;flex:none}
+.card span{font-size:29px}
+.card.red{color:var(--red)}
 button.card{cursor:pointer}
-.card.back{background:repeating-linear-gradient(45deg,#8d2432 0 4px,#6b1825 4px 8px);color:#fff;font-size:min(20px,4.4vw)}
-.card.empty{background:#0003;border:2px dashed #ffffff40;box-shadow:none;color:#ffffff70}
-.card.go{outline:3px solid #ffd75e}
-.card.sel{transform:translateY(-9px);outline:3px solid #ff6b5c}
-.card.new{background:#dff0ff}
-.card.off{opacity:.5;cursor:default}
-.row{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;min-height:74px}
-.set{display:inline-flex;gap:2px;padding:2px;border-radius:9px;border:2px solid #63e6a0}
-.banner{background:#000a;border-radius:10px;padding:6px 10px;text-align:center;font-weight:800;min-height:34px;margin:5px 0}
-.felt{background:radial-gradient(circle at 50% 40%,#1f6b4c,#103d2c);border:4px solid #4d2f17;border-radius:18px;padding:6px}
-.trick{display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:auto 74px 74px 74px auto;justify-items:center;align-items:center}
-.seat{text-align:center;font-size:13px}.seat b{display:block;font-size:14px}
-.win .card{outline:4px solid #ffd75e}
-.bids{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:6px 0}
-.bids .btn{padding:0;min-height:44px}
-.sol{display:grid;grid-template-columns:repeat(7,min(58px,calc((100vw - 52px)/7)));gap:6px;justify-content:center}
-.sol .card{width:100%;height:76px}
-.col{position:relative;height:396px}
-.col .card{position:absolute;left:0;justify-content:flex-start;padding-top:1px;font-size:19px;flex-direction:row;align-items:flex-start;gap:2px}
-.col .card span{font-size:19px}
+.card.back{background:#74222c;border:3px double #e9dcc0;color:#f6f2e9;font-size:clamp(12px,3.6vw,18px)}
+.card.empty{background:transparent;border:2px dashed #a89f8b;color:#8a826f}
+.felt .card.empty{border-color:#ffffff55;color:#ffffffa0}
+.card.go{outline:3px solid #e0ab33}
+.card.sel{transform:translateY(-9px);outline:4px solid #e0ab33}
+.card.new{background:#e2eefb}
+.card.off{opacity:.45;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;min-height:86px}
+.set{display:inline-flex;gap:2px;padding:2px;border-radius:8px;border:2px solid #79c59c}
+.trick{display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:auto 78px 78px 78px auto;justify-items:center;align-items:center}
+.trick .card{height:74px}
+.seat{text-align:center;font-size:16px;line-height:1.3}.seat b{display:block;font-size:18px}
+.win .card{outline:4px solid #e0ab33}
+.bids{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:8px 0}
+.bids .btn{padding:0;min-height:52px}
+
+.sol{display:grid;grid-template-columns:repeat(7,min(62px,calc((100vw - 56px)/7)));gap:5px;justify-content:center}
+.sol .card{width:100%}
+.col{position:relative}
+.col .card{position:absolute;left:0;justify-content:flex-start;padding-top:1px;font-size:20px;flex-direction:row;align-items:flex-start;gap:1px}
+.col .card span{font-size:20px}
 .col .card.back,.col .card.empty{top:0}
-.tiles{display:grid;grid-template-columns:repeat(7,min(56px,calc((100vw - 56px)/7)));gap:5px;justify-content:center;min-height:137px;margin-top:6px}
-.tile{font:800 24px/1 system-ui,Segoe UI,sans-serif;background:#fdfbf4;border:1px solid #999;border-bottom:4px solid #b9b39c;border-radius:7px;height:66px;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;padding:0;cursor:pointer;flex:none}
-.tile i{font-style:normal;font-size:12px;font-weight:700}
-.tile.dot{color:#1d55b0}.tile.bam{color:#147038}.tile.crak{color:#b81d28}
-.tile.mini{width:25px;height:34px;font-size:15px;border-bottom-width:2px;border-radius:5px;cursor:default}.tile.mini i{font-size:9px}
-.tile.big{width:52px;cursor:default}
-.tile.sel{transform:translateY(-6px);outline:3px solid #ff6b5c}.tile.new{background:#d5ebff}
-.seats{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;min-height:74px}.seat.on b{color:#ffd75e;text-decoration:underline}
-.pile{display:flex;gap:3px;justify-content:center;align-items:flex-end;flex-wrap:wrap;min-height:68px;margin-top:4px}
+
+.tiles{display:grid;grid-template-columns:repeat(7,min(60px,calc((100vw - 60px)/7)));gap:5px;justify-content:center;min-height:147px;margin-top:8px}
+.tile{font:700 26px/1 var(--serif);background:#fff;color:var(--ink);border:1px solid #847d6e;border-bottom:4px solid #b9b09a;border-radius:6px;height:70px;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;padding:0;cursor:pointer;flex:none}
+.tile i{font-style:normal;font-size:14px}
+.tile.dot{color:#1b4c9b}.tile.bam{color:#126434}.tile.crak{color:var(--red)}
+.tile.mini{width:28px;height:40px;font-size:17px;border-bottom-width:2px;border-radius:4px;cursor:default}.tile.mini i{font-size:10px}
+.tile.big{width:56px;cursor:default}
+.tile.sel{transform:translateY(-6px);outline:4px solid #e0ab33}.tile.new{background:#e2eefb}
+.seats{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;min-height:74px}.seat.on b{color:#ffd77a;text-decoration:underline}
+.pile{display:flex;gap:3px;justify-content:center;align-items:flex-end;flex-wrap:wrap;min-height:74px;margin-top:4px}
+.pile .small{color:#e6e0cd}
 .melds{display:flex;gap:3px;justify-content:center;flex-wrap:wrap}
-.pair{display:flex;gap:8px;margin:4px 0}.pair .btn{flex:1;font-size:16px}
-.name{display:block;margin:10px auto;font:inherit;font-size:18px;padding:10px;border-radius:10px;border:1px solid #2f5545;width:230px;text-align:center}
-.urlbox{word-break:break-all;background:#000a;border-radius:10px;padding:10px;margin:8px 0;text-align:center;user-select:all}
-.night{background:linear-gradient(135deg,#7a1f30,#4a1220);border:2px solid #ecbc4b;border-radius:16px;padding:10px 12px;text-align:center;margin:6px 0}
-.night .kicker{font-size:12px;letter-spacing:2px;color:#f3d28a;font-weight:800}.night .nm{font:900 24px Georgia,serif;margin:2px 0}
-.night .when{font-weight:800}.night .count{font:900 28px system-ui,Segoe UI,sans-serif;color:#ecbc4b;margin:2px 0}
-.night .actions{margin:6px 0 2px}.night .btn{min-height:44px;font-size:16px}
-.week{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0}
-.day{font:inherit;font-size:12px;line-height:1.25;background:#12271e;color:#cfe3da;border:1px solid #2f5545;border-radius:10px;padding:5px 2px;cursor:pointer}
-.day b{display:block;font-size:14px;color:#fff}.day.on{border-color:#ecbc4b;background:#2a2a17}
-.tiles2{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:7px 0}
-.tiles2 .game{position:relative;overflow:hidden;display:block;margin:0;padding:8px 10px;min-height:80px}
-.tiles2 .game b{font-size:19px}.tiles2 .game span.sub{display:block;font-size:12px;color:#e3efe9}
-.tiles2 .game strong{display:block;color:#ffd86b;font-size:16px}
-.tiles2 .game i{position:absolute;right:4px;bottom:-12px;font-style:normal;font-size:58px;opacity:.2;line-height:1}
-.g-hearts{background:linear-gradient(130deg,#9a2b3c,#6a1626)!important}.g-spades{background:linear-gradient(130deg,#2d3c63,#18223d)!important}
-.g-war{background:linear-gradient(130deg,#8a5a14,#5a3708)!important}.g-mah{background:linear-gradient(130deg,#12706e,#0a4645)!important}
-.g-solo{background:linear-gradient(130deg,#5b3a7e,#381f54)!important}
-.trophies{text-align:center;font-size:13px;color:#cfe3da;margin:4px 0}.trophies b{color:#ecbc4b}
-.wrap:has(#homepage){max-width:980px}
-.tagline{text-align:center;font:italic 16px Georgia,serif;color:#e7dfc4;margin:4px 0 6px}
-#homepage section{margin:0 0 14px}
-#homepage h3{font:800 18px Georgia,serif;color:#ecbc4b;margin:0 0 6px}#homepage h3 small{font:600 12px system-ui,sans-serif;color:#7fe0a8;margin-left:6px}
-.night h2.nm{margin:2px 0;font-size:28px;color:#fff}
-.night .potline{font-size:17px;margin-top:4px}.night .potline b{display:block;font:900 46px/1.05 system-ui,Segoe UI,sans-serif;color:#ecbc4b}
-.night .split{font-size:14px;color:#f3e3d0}.night .count{font-size:22px;color:#fff;margin:4px 0}
-.peek{background:none;border:0;color:#f3d28a;text-decoration:underline;font:inherit;font-size:12px;cursor:pointer;padding:4px}
-.how ol{list-style:none;counter-reset:s;display:grid;gap:6px}
-.how li{counter-increment:s;position:relative;background:#12271e;border-radius:12px;padding:7px 10px 7px 46px}
-.how li:before{content:counter(s);position:absolute;left:10px;top:50%;margin-top:-13px;width:26px;height:26px;border-radius:50%;background:#ecbc4b;color:#17241e;font-weight:900;text-align:center;line-height:26px}
-.how li b{display:block}.how li span{font-size:14px;color:#cfe3da}
-.sched .day{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font-size:14px;padding:8px 12px;margin-bottom:6px}
-.sched .day .d{width:62px;font-weight:800;color:#fff}.sched .day b{flex:1;font-size:17px}
-.sched .day .p{text-align:right;color:#ecbc4b;font-weight:900;font-size:19px}.sched .day small{display:block;font-size:11px;font-weight:500;color:#b9d2c6}
-.money th{font-size:12px;color:#b9d2c6;text-align:right;padding:0 10px}.money td+td{width:74px}.money td{padding:4px 8px}
-@media (min-width:860px){
-  .page{display:grid;grid-template-columns:1fr 1fr;grid-template-areas:"night sched" "how quick" "friends quick";gap:0 20px;align-items:start}
-  .night{grid-area:night;margin:0 0 14px!important}.sched{grid-area:sched}.how{grid-area:how}.quick{grid-area:quick}.money{grid-area:money}.friends{grid-area:friends}
-  .tagline{font-size:20px;margin-bottom:12px}
+
+.name{display:block;margin:16px auto;font-size:22px;padding:12px;border-radius:4px;border:2px solid var(--ink);background:var(--sheet);width:260px;max-width:100%;text-align:center}
+.urlbox{word-break:break-all;background:var(--sheet);border:1px solid var(--rule);border-radius:4px;padding:12px;margin:12px 0;text-align:center;font-size:18px;user-select:all}
+/* easy to see and tap: nothing under 20px that you need to read, big cards, space between targets */
+.small,.note,.foot,.quiet,.urlbox,.seat,.link,.strip{font-size:20px}
+#bar{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;gap:12px;padding:8px 0;background:var(--paper);border-bottom:1px solid var(--rule)}
+#bar .link{min-height:52px;font-weight:700;border:2px solid var(--ink)}
+#sheet{position:fixed;left:0;right:0;top:69px;bottom:0;z-index:4;background:var(--paper);overflow:auto;padding:12px 12px 24px}
+#sheet a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none}
+.tips{margin:18px 0;padding-left:28px}.tips li{margin-bottom:12px;font-size:22px}
+.strip{line-height:1.25;min-height:62px}.strip .link{min-height:52px;border:2px solid var(--ink)}
+.card{width:min(72px,calc((100vw - 76px)/5));height:100px;font-size:34px;line-height:1}
+.card span{font-size:42px}
+.card.sel{transform:translateY(-10px);outline:5px solid #e0ab33;background:#fff6d6}
+.card.go{outline:0}
+.row{gap:12px 8px;min-height:104px;padding-top:10px}
+.set{gap:4px}
+.piles{display:flex;justify-content:center;gap:28px;margin:4px 0}.piles figure{text-align:center}.piles figcaption{font-size:20px}
+.dock{position:sticky;bottom:0;z-index:2;display:flex;gap:14px;padding:10px 0;background:var(--paper);margin-top:4px}
+.dock .btn{flex:1;min-height:64px;line-height:1.2}
+.dock .btn:disabled,.actions .btn:disabled{opacity:1;background:#e7e1d2;border-color:#a89f8b;color:#5d564a}
+.actions{gap:14px}
+.spots{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}
+.spot{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:20px;line-height:1.2}.spot em{font-size:16px;color:#e6e0cd}
+.spot b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.spot .card{width:min(62px,100%);height:88px}
+.spot.win .card{outline:5px solid #e0ab33}
+.bids{gap:8px}.bids .btn{min-height:56px;font-size:22px}
+.says{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0}
+.sol .card{width:100%;height:80px;font-size:26px}.sol .card span{font-size:28px}
+.sol .card.word{font-size:clamp(14px,3.9vw,20px);line-height:1.15}
+.col .card{font-size:22px}.col .card span{font-size:22px}
+.col .card.picked,.sol .card.picked{outline:5px solid #e0ab33;background:#fff1bd;z-index:1}
+.tile{font-size:30px;height:80px}.tile i{font-size:18px}
+.tile.mini{width:34px;height:48px;font-size:22px}.tile.mini i{font-size:12px}
+.mini-card{width:36px;height:52px;font-size:20px}.mini-card i{font-size:22px}
+.bidding .row{row-gap:6px;padding-top:4px;min-height:0}.bidding .bids{gap:6px;margin:6px 0 0}.bidding .bids .btn{min-height:50px}.bidding .dock{padding:6px 0}
+@media (max-height:720px){.bidding .card{height:68px;font-size:26px}.bidding .card span{font-size:30px}.bidding .bids .btn{min-height:48px}.bidding .banner{min-height:0}.bidding .spot em{line-height:1}}
+.set{display:contents}.set .card{box-shadow:inset 0 -8px 0 #2f8f62}
+.seat,.seat b{font-size:20px}.spot em{font-size:20px}
+.game{gap:8px;padding:6px 8px}.mini-card{width:32px}
+@media (max-height:720px){
+header{padding:6px 0 4px;margin-bottom:8px}h1{font-size:26px}
+.btn{min-height:54px}.night{padding:4px 12px 10px;margin-bottom:12px}.night .stack{margin-top:6px}
+.game{min-height:62px}.foot{margin-top:8px}h3{margin-bottom:4px}
+.strip{min-height:56px}.banner{margin:4px 0;min-height:40px;padding:4px 8px}
+.card{height:84px;font-size:30px}.card span{font-size:36px}
+.row{min-height:90px}.spot .card{height:66px;font-size:24px}.spot .card span{font-size:28px}
+.dock{padding:6px 0}.dock .btn{min-height:58px}.piles figcaption{display:none}
+.sol .card{height:70px;font-size:24px}.sol .card span{font-size:24px}.col .card span{font-size:22px}
 }
-footer{text-align:center;color:#7d9a8d;font-size:11px;margin-top:6px}
+@media (max-height:720px) and (min-width:440px){
+.card{width:min(60px,calc((100vw - 66px)/7))}.row{column-gap:6px}
+}
+
+.prize{text-align:center;font-size:22px;margin:8px auto;padding:8px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+h4{font-size:22px;margin:16px 0 2px}.draft{text-align:center;font-style:italic;color:var(--red)}
+.ad{display:flex;flex-direction:column;text-align:center;margin:18px 0 0;padding:10px;border:1px dashed var(--rule);color:var(--ink);text-decoration:none}.ad small{font-size:20px;color:var(--soft)}
+.actions .quiet{margin:0;font-size:20px}
+.tableno{font-size:68px;font-weight:700;text-align:center;letter-spacing:8px;margin:4px 0}.tablein{font-size:40px!important;letter-spacing:6px}
 </style>
 </head>
 <body>
 <div class="wrap">
-<header><h1>THE BOOMBINO</h1></header>
+<nav id="bar"><button class="link" id="snd">Volume: Off</button><button class="link" id="help">Get Help</button></nav>
+<header><h1>The Boombino</h1></header>
 <main id="app"></main>
-<footer>Prototype. Free to play. Tournament opponents are computers.</footer>
 </div>
 <script>
 'use strict';
@@ -128,80 +186,107 @@ const app=$('#app');
 const bind=(s,fn)=>all(s).forEach(e=>e.onclick=()=>fn(e));
 const card=(c,cls='',tag='div',extra='')=>`<${tag} class="card ${isRed(c)?'red':''} ${cls}" data-c="${c}" aria-label="${nm(c)}" ${extra}>${RANKS[R(c)]}<span>${SUITS[S(c)]}</span></${tag}>`;
 let token=0;
-const later=(fn,ms)=>{const t=token;setTimeout(()=>{if(t===token)fn();},FAST?0:ms);};
+const later=(fn,ms)=>{const t=token;const run=()=>{if(t!==token)return;if(paused)return setTimeout(run,300);fn();};setTimeout(run,FAST?0:ms);};
 const ord=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
 const POOL=['Rosa','Big Mike','Dutch','Lou','Nana Jo','Ace','Walt','Bev','Frankie','Dottie','Gus','Marge','Earl','Peg','Sonny','Hattie','Ray','Lorraine','Stan','Vi','Buddy','June','Norm','Trudy'];
 const names=n=>shuffle([...POOL]).slice(0,n);
 
 const store={get(k){try{return +localStorage.getItem(k)||0}catch(e){return 0}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
-function pay(){} // everything is free: there is no balance
+/* ===== easy to use: help, leaving, volume ===== */
+const HELP_PHONE=''; // put a staffed phone number here before launch, never a personal one
+let paused=false;
+function openSheet(html){
+  closeSheet();paused=true;
+  const d=document.createElement('div');d.id='sheet';d.innerHTML=`<div class="wrap">${html}</div>`;document.body.appendChild(d);
+}
+function closeSheet(){paused=false;const d=$('#sheet');if(d)d.remove();}
+// one plain question before anything that cannot be undone
+function ask(title,text,yesLabel,yes,noLabel='Keep Playing'){
+  openSheet(`<div class="mid"><h2>${title}</h2><p class="lead">${text}</p><div class="stack"><button class="btn primary" id="no">${noLabel}</button><button class="btn" id="yes">${yesLabel}</button></div></div>`);
+  $('#no').onclick=closeSheet;$('#yes').onclick=()=>{closeSheet();yes();};
+}
+function helpScreen(){
+  const tips=typeof P!=='undefined'&&P?['Take a card with one of the two big buttons.','Tap a card, then tap Throw This Card Away.','Tap Leave Game to stop.']
+    :T?GAMES[T.k].steps:['Tap a game.','Tap Play to start.','Tap Leave Game any time you want to stop.'];
+  openSheet(`<h2>Get Help</h2>${HELP_PHONE?`<div class="stack"><a class="btn primary" href="tel:${HELP_PHONE.replace(/[^+\d]/g,'')}">Call ${HELP_PHONE}</a></div>`:'<p class="lead">Phone help is not open yet. At a game night, please ask your host.</p>'}
+  <ol class="tips">${tips.map(t=>`<li>${t}</li>`).join('')}</ol><div class="stack"><button class="btn" id="no">Go Back</button></div>`);
+  $('#no').onclick=closeSheet;
+}
+// Volume reads the on-screen caption aloud. Off until the player turns it on.
+const VOL=['Off','Soft','Loud'];
+const spoken=s=>s.replace(/(10|[2-9AJQK])([♠♥♦♣])/g,(m,r,u)=>`${{A:'ace',J:'jack',Q:'queen',K:'king'}[r]||r} of ${{'♠':'spades','♥':'hearts','♦':'diamonds','♣':'clubs'}[u]}`);
+let vol=0,lastSaid='';
+function readOut(force){
+  const el=$('#app .banner')||$('#app h2'),t=el?el.textContent.trim():'';
+  if(!force&&t===lastSaid)return;lastSaid=t;
+  if(!vol||!t||!window.speechSynthesis)return;
+  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(spoken(t));u.volume=vol===1?.4:1;u.rate=.9;speechSynthesis.speak(u);
+}
+function startControls(){
+  vol=store.get('boomSound')%3;const b=$('#snd'),label=()=>b.textContent='Volume: '+VOL[vol];label();
+  b.onclick=()=>{vol=(vol+1)%3;store.set('boomSound',vol);label();if(vol)readOut(true);else if(window.speechSynthesis)speechSynthesis.cancel();};
+  $('#help').onclick=helpScreen;
+  new MutationObserver(()=>readOut()).observe(app,{childList:true,subtree:true,characterData:true});
+}
 const SAVE='boomSave2';
 function save(screen){
   if(!T)return;
-  const o={k:T.k,round:T.round,screen,big:T.big,bonus:T.bonus};
+  const o={k:T.k,round:T.round,screen,big:T.big};
   if(screen==='gin')o.G=G;
   if(screen==='war')o.W=W;
   if(screen==='mah')o.M=M;
   if(screen==='trick')o.H={...H,pick:[...H.pick]};
-  if(screen==='solo')o.Z={...Z,elapsed:secs()};
+  if(screen==='solo')o.Z=Z;
   try{localStorage.setItem(SAVE,JSON.stringify(o))}catch(e){}
 }
 const clearSave=()=>{try{localStorage.removeItem(SAVE)}catch(e){}};
 function resume(){
   let o=null;try{o=JSON.parse(localStorage.getItem(SAVE))}catch(e){}
   if(!o||!GAMES[o.k])return false;
-  token++;T={k:o.k,g:make(o.k,o.big,o.bonus||0),round:o.round,big:o.big,bonus:o.bonus};pay(0);
+  token++;T={k:o.k,g:make(o.k,o.big),round:o.round,big:o.big};
   if(o.screen==='intro')roundIntro();
-  else if(o.screen==='gin'){G=o.G;if(G.step==='done')ginReveal(G.who);else{ginTable();if(G.step==='wait')later(ginAI,900);}}
+  else if(o.screen==='gin'){G=o.G;if(G.step==='done')ginReveal(G.who);else{ginTable();if(G.step==='wait')later(ginAI,1400);}}
   else if(o.screen==='war'){W=o.W;warTable();}
-  else if(o.screen==='mah'){M=o.M;mahTable();if(M.phase==='bot')later(mahStep,700);}
-  else if(o.screen==='trick'){H={...o.H,pick:new Set(o.H.pick)};if(H.phase==='done')showScore();else{drawTable();if(H.phase==='settle')later(collect,1300);else nextTurn();}}
-  else{Z={...o.Z,start:Date.now()-o.Z.elapsed*1000};solDraw();tick();}
+  else if(o.screen==='mah'){M=o.M;mahTable();if(M.phase==='bot')later(mahStep,1100);}
+  else if(o.screen==='trick'){H={...o.H,pick:new Set(o.H.pick)};if(H.phase==='done')showScore();else{drawTable();if(H.phase!=='settle')nextTurn();}}
+  else{Z={moves:0,sel:null,...o.Z};solDraw();}
   return true;
 }
 
-/* ===== tournaments =====
-   Quick games run any time. Game nights run on a schedule. Everything is free. */
+/* ===== tournaments: free to enter. No money, and nothing to redeem ===== */
 const KNOCK64=['Round of 64','Round of 32','Round of 16','Quarterfinal','Semifinal','Final'];
 const KNOCK8=['Quarterfinal','Semifinal','Final'];
 const GAMES={
-  gin:{title:'Gin Rummy',night:'Gin Night',how:'Take a card, throw one away. Make sets (same rank) or runs (same suit, in order). Knock when your unmatched cards total 10 or less.',
-    quick:{field:8,buy:5,rule:'One hand per match. Three wins takes it.',rounds:KNOCK8,pays:[['1st',20],['2nd',12]]},
-    big:{field:64,buy:10,rule:'One hand per match. Lose and you are out.',rounds:KNOCK64,pays:[['1st',176],['2nd',110],['3rd-4th',55],['5th-8th',25],['9th-16th',10]]}},
-  hearts:{title:'Hearts',night:'Hearts Night',how:'Follow the suit led if you can. Each heart is 1 point and the queen of spades is 13. You want the fewest points.',
-    quick:{field:8,buy:5,rule:'Two tables of 4. The two lowest scores at each reach the final table.',rounds:['Opening table','Final table'],pays:[['1st',20],['2nd',12]]},
-    big:{field:64,buy:10,rule:'Tables of 4. The two lowest scores move on.',rounds:['64 players left','32 players left','16 players left','Semifinal','Final table'],pays:[['1st',176],['2nd',110],['3rd',65],['4th',45],['5th-8th',25],['9th-16th',10]]}},
-  spades:{title:'Spades',night:'Spades Night',how:'Bid how many tricks you will take. Follow suit if you can. Spades beat other suits. Make your team\'s bid.',
-    quick:{field:8,buy:5,rule:'Four teams of two. Win two matches.',rounds:['Semifinal','Final'],pays:[['1st',10],['2nd',6]]},
-    big:{field:64,buy:10,rule:'You and a partner against another pair.',rounds:['32 teams left','16 teams left','Quarterfinal','Semifinal','Final'],pays:[['1st',110],['2nd',68],['3rd-4th',35],['5th-8th',10]]}},
-  war:{title:'War',how:'Both flip a card and the higher one takes both. A tie means war: three cards down, then flip again.',
-    quick:{field:8,buy:0,rule:'Free to play, for bragging rights. Ten battles a match.',rounds:KNOCK8,pays:[]}},
-  mah:{title:'Mahjong',how:'Make four sets and one pair. A set is three of a kind, or three in a row in one suit. Tap a tile, then throw it.',
-    quick:{field:16,buy:5,rule:'Quick rules. Tables of 4. Win your table, then win the final.',rounds:['16 players left','Final table'],pays:[['1st',40],['2nd-4th',8]]}},
-  solo:{title:'Solitaire',night:'Solitaire Night',how:'Stack cards downward, switching red and black. Send each suit home from ace to king.',
-    quick:{field:8,buy:5,rule:'Everyone gets the same deal. Five minutes. Most cards home wins.',rounds:['One shared deal'],pays:[['1st',20],['2nd',12]]},
-    big:{field:100,buy:10,rule:'Everyone gets the same deal. Five minutes. Most cards home wins.',rounds:['One shared deal'],pays:[['1st',210],['2nd',130],['3rd',90],['4th-10th',35],['11th-25th',15]]}}
+  gin:{title:'Gin Rummy',night:'Gin Night',mark:['J','♦'],
+    steps:['Take a card from the deck or the face-up pile.','Tap a card, then tap Throw This Card Away.','Match same numbers, or runs in one suit. Knock when the rest adds up to 10 or less.'],
+    quick:{field:8,rule:'8 players. Win three matches.',rounds:KNOCK8},
+    big:{field:64,rule:'64 players. Lose a match and you are out.',rounds:KNOCK64}},
+  hearts:{title:'Hearts',night:'Hearts Night',mark:['Q','♥'],
+    steps:['Pass three cards to the player beside you.','Follow the suit that was led, if you can.','Each heart is 1 point and the queen of spades is 13. Fewest points wins.'],
+    quick:{field:8,rule:'8 players. Two tables, then a final.',rounds:['Opening table','Final table']},
+    big:{field:64,rule:'64 players. The best two at each table move on.',rounds:['64 players left','32 players left','16 players left','Semifinal','Final table']}},
+  spades:{title:'Spades',night:'Spades Night',mark:['A','♠'],
+    steps:['Say how many tricks you think you will take.','Follow the suit that was led. Spades beat the other suits.','You and your partner try to take as many as you said.'],
+    quick:{field:8,rule:'You and a partner. Win two matches.',rounds:['Semifinal','Final']},
+    big:{field:64,rule:'You and a partner against 31 other teams.',rounds:['32 teams left','16 teams left','Quarterfinal','Semifinal','Final']}},
+  war:{title:'War',mark:['K','♣'],
+    steps:['You and the other player each flip a card.','The higher card takes both.','A tie means war: three cards face down, then flip again.'],
+    quick:{field:8,rule:'8 players. Ten battles a match.',rounds:KNOCK8}},
+  mah:{title:'Mahjong',mark:['中',''],
+    steps:['On your turn you draw a tile, then throw one away.','Build four sets: three of a kind, or three in a row in one suit.','Add one matching pair and you win.'],
+    quick:{field:16,rule:'16 players. Win your table, then the final.',rounds:['16 players left','Final table']}},
+  solo:{title:'Solitaire',night:'Solitaire Night',mark:['A','♣'],
+    steps:['Stack cards downward, switching red and black.','Tap a card, then tap Move This Card.','Send each suit home, ace to king. The most cards home wins.'],
+    quick:{field:8,rule:'Everyone gets the same cards. Take your time.',rounds:['One shared deal']},
+    big:{field:100,rule:'Everyone gets the same cards. Take your time.',rounds:['One shared deal']}}
 };
-// one tournament's settings; a game night's prizes all grow with the bonus from quick games
-function make(k,big,bonus=0){
-  const i=GAMES[k],v=big?i.big:i.quick,base=v.field*v.buy*(big?.9:.8);
-  const pays=v.pays.map(([l,a])=>[l,bonus?Math.floor(a*(base+bonus)/base):a]);
-  if(bonus){ // rounding leftovers go to first place so the whole pot is paid
-    const team=k==='spades'?2:1,paid=pays.reduce((s,[l,a])=>{const [x,y=x]=l.match(/\d+/g).map(Number);return s+(y-x+1)*a;},0)*team;
-    pays[0][1]+=Math.floor((base+bonus-paid)/team);
-  }
-  return {...v,title:big?i.night:i.title,how:i.how,big,bonus,pool:base+bonus,pays};
-}
-const prizeAt=(g,p)=>(g.pays.find(([l])=>{const [a,b=a]=l.match(/\d+/g).map(Number);return p>=a&&p<=b;})||[0,0])[1];
+function make(k,big){const i=GAMES[k];return {...(big?i.big:i.quick),title:big?i.night:i.title,big};}
 const stash={get(k){try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return {}}},set(k,o){try{localStorage.setItem(k,JSON.stringify(o))}catch(e){}}};
-const bonusOf=k=>stash.get('boomBonus')[k]||0;
-const setBonus=(k,v)=>{const o=stash.get('boomBonus');o[k]=v;stash.set('boomBonus',o);};
 let T=null;
 
 /* ===== game nights: one shared time (Eastern) so everyone shows up together ===== */
-const NIGHTS=[{k:'hearts',day:1,hour:18,short:'Mon',name:'Hearts Night'},{k:'gin',day:2,hour:16,short:'Tue',name:'Gin Night'},
-  {k:'spades',day:4,hour:17,short:'Thu',name:'Spades Night'},{k:'solo',day:5,hour:15,short:'Fri',name:'Solitaire Night'}];
-const hourName=h=>(h%12||12)+' '+(h<12?'AM':'PM');
+const NIGHTS=[{k:'hearts',day:1,hour:18,name:'Hearts Night'},{k:'gin',day:2,hour:16,name:'Gin Night'},
+  {k:'spades',day:4,hour:17,name:'Spades Night'},{k:'solo',day:5,hour:15,name:'Solitaire Night'}];
 function eastern(){
   const p={};new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}).formatToParts(new Date()).forEach(x=>p[x.type]=+x.value);
   return Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second);
@@ -213,32 +298,16 @@ function until(n){
   if(at-now<=-36e5)at+=7*864e5;
   return {left:at-now,at};
 }
+const endText=n=>new Date(Math.round((Date.now()+until(n).left+36e5)/6e4)*6e4).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}).replace(':00','');
 const nextNight=()=>NIGHTS.reduce((a,b)=>until(a).left<=until(b).left?a:b);
-const span=ms=>{const m=Math.ceil(ms/6e4),d=Math.floor(m/1440),h=Math.floor(m%1440/60);return d?`${d} day${d>1?'s':''} ${h} hr`:h?`${h} hr ${m%60} min`:`${m} min`;};
-let picked=null;
-const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-const SHORT={gin:'Gin Rummy',hearts:'Hearts',spades:'Spades',war:'War',mah:'Mahjong',solo:'Solitaire'};
-const ART={gin:'\u2666',hearts:'\u2665',spades:'\u2660',war:'\u2694\uFE0E',mah:'\u4E2D',solo:'\u2663'};
 const inNight=n=>stash.get('boomIn')[n.k]===until(n).at;
-function nightCard(){
-  const n=picked||nextNight(),{left}=until(n),open=left<=0,played=open&&inNight(n),g=make(n.k,true,bonusOf(n.k));
-  const local=new Date(Date.now()+left+1000).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}).replace(':00','');
-  return `<div class="kicker">${open?'ON NOW':picked?'GAME NIGHT':'NEXT GAME NIGHT'}</div><h2 class="nm">${n.name}</h2>
-  <div class="when">${DAYS[n.day]} at ${hourName(n.hour)} Eastern${open||local===hourName(n.hour)?'':` (${local} your time)`}</div>
-  <div class="split">${g.field} players · free to join</div>
-  <div class="count">${played?'You already played this one':open?'Pull up a chair':'Starts in '+span(left)}</div>
-  <div class="actions">${open&&!played?`<button class="btn gold" id="join">Join game night</button>`:`<button class="btn" id="remind">Remind me weekly</button><button class="btn gold" id="grow">Play a quick game</button>`}</div>
-  ${open&&!played?'':'<button class="peek" id="preview">Testing? Preview this game night now</button>'}`;
+// always shown on the player's own clock, so nobody has to convert time zones
+function whenText(n){
+  const {left}=until(n);if(left<=0)return 'On now';
+  const at=new Date(Math.round((Date.now()+left)/6e4)*6e4);
+  const day=at.toDateString()===new Date().toDateString()?'Today':at.toLocaleDateString('en-US',{weekday:'long'});
+  return day+' at '+at.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}).replace(':00','');
 }
-function drawNight(){
-  const box=$('#night');if(!box)return;
-  const n=picked||nextNight();
-  box.innerHTML=nightCard();
-  bind('#join',()=>info(n.k,true));bind('#preview',()=>info(n.k,true,true));
-  bind('#grow',()=>info(n.k,false));bind('#remind',()=>remind(n));
-  all('.day').forEach(b=>b.classList.toggle('on',b.dataset.k===n.k));
-}
-setInterval(drawNight,30000);
 // a calendar file with a weekly event; nothing is collected or sent anywhere
 function calendarFile(n){
   const z=v=>new Date(v).toISOString().replace(/[-:]|\.\d{3}/g,'');
@@ -255,87 +324,141 @@ function remind(n){
   const b=$('#remind');if(b)b.textContent='Open the file to add it';
 }
 
-/* ===== trophies: kept only on this device ===== */
-const record=()=>({played:0,cashed:0,titles:{},...stash.get('boomRecord')});
-function note(k,prize,champ){
-  const r=record();r.played++;if(prize)r.cashed++;
+/* ===== money: players never pay. Sponsors give game night prizes; ads and sponsorships pay the bills ===== */
+// Keep SPONSORS empty until a sponsor has agreed, real people can compete and a lawyer has approved the rules.
+const SPONSORS={}; // example: gin:{name:'Business name',prize:'$50 gift card'}
+// One still, labeled ad. No pop-ups, no animation, and never shown during a game.
+const AD=null; // example: {name:'Business name',text:'One short line',url:'https://example.com'}
+const prizeLine=k=>{const s=SPONSORS[k];return s?`<p class="prize"><b>Prize: ${s.prize}</b><br>From ${s.name}</p>`:'';};
+const adBox=()=>AD?`<a class="ad" href="${AD.url}" target="_blank" rel="noopener sponsored"><small>Advertisement</small><b>${AD.name}</b><span>${AD.text}</span></a>`:'';
+const page=(title,parts)=>{token++;show(`${backTo('Home')}<h2>${title}</h2><p class="draft">Draft. Not in effect until a lawyer has reviewed it.</p>${parts.map(([h,t])=>`<h4>${h}</h4><p>${t}</p>`).join('')}`);bind('#back',lobby);};
+const rulesScreen=()=>page('Contest Rules',[
+  ['Free','You never pay to enter or to play. Buying something or clicking an ad does not improve your chances.'],
+  ['Who can win','Adults 18 or older who live in a U.S. state where this contest is allowed. It is void where prohibited.'],
+  ['Entry','One entry per person for each game night. Join during the first hour.'],
+  ['Winning','One winner each night, decided by the results of that night\'s game. The page for each game explains how to play. In Solitaire, fewer moves breaks a tie.'],
+  ['Prizes','The prize and its sponsor are shown before the night starts. Prizes cannot be traded for cash.'],
+  ['Claiming','We contact the winner, who has 7 days to reply and may be asked to confirm age and address. Any taxes are the winner\'s responsibility.'],
+  ['Fair play','Using more than one entry, computer help or another person to play for you means disqualification.'],
+  ['Who runs it','[Legal name and mailing address of the business go here.]']
+]);
+const privacyScreen=()=>page('Privacy',[
+  ['What we keep','Your game, your record and your settings are saved on this device. There are no accounts.'],
+  ['Friend games','Your two devices connect through a free service called PeerJS. Your friend\'s device may be able to see your internet address. Voice is not recorded by this app.'],
+  ['Ads','There are no ads yet. Before any are added, this page will say what the ad company collects and how to say no.'],
+  ['Prizes','If you win, we will ask only for what we need to send the prize. Sponsors do not get your information.']
+]);
+
+/* ===== record: kept only on this device ===== */
+const record=()=>({played:0,titles:{},...stash.get('boomRecord')});
+function note(k,champ){
+  const r=record();r.played++;
   if(champ)r.titles[k]=(r.titles[k]||0)+1;
   stash.set('boomRecord',r);
 }
 
-/* ===== home page ===== */
-function gameTile(k){
-  const g=make(k,false),stars=record().titles[k];
-  return `<button class="game g-${k}" data-k="${k}"><b>${SHORT[k]}</b><strong>Free to play</strong>
-  <span class="sub">${g.field} players${stars?' · \u2605 '+stars:''}</span><i aria-hidden="true">${ART[k]}</i></button>`;
+/* ===== menus: one decision on each screen ===== */
+function show(html){app.innerHTML=html;scrollTo(0,0);}
+const mark=k=>{const [r,s]=GAMES[k].mark;return `<span class="mini-card${s==='♥'||s==='♦'||!s?' red':''}" aria-hidden="true">${r}${s?`<i>${s}</i>`:''}</span>`;};
+const backTo=label=>`<button class="crumb" id="back">‹ ${label}</button>`;
+function nightBlock(){
+  const n=nextNight(),on=until(n).left<=0,open=on&&!inNight(n);
+  return `<p class="label">${on?'Game night is on':'Next game night'}</p><h2>${n.name}</h2>
+  <p class="when">${on?(open?'Open until '+endText(n):'You have played this one'):whenText(n)}</p>
+  ${SPONSORS[n.k]?prizeLine(n.k):''}
+  <div class="stack">${open?'<button class="btn primary" id="join">Join game night</button>':''}<button class="btn" id="nights">See all game nights</button></div>`;
 }
+function drawNight(){
+  const box=$('#night');if(!box)return;
+  const html=nightBlock();if(box.dataset.h===html)return;
+  box.innerHTML=html;box.dataset.h=html;
+  bind('#join',()=>nightScreen(nextNight()));bind('#nights',nightsScreen);
+}
+setInterval(drawNight,30000);
 function lobby(){
-  endFriend();token++;T=null;picked=null;clearSave();pay(0);
-  const rec=record(),titles=Object.values(rec.titles).reduce((a,b)=>a+b,0);
-  app.innerHTML=`<div id="homepage">
-  <p class="tagline">Card night, every week. Play any time, and join us on game night.</p>
-  <div class="page">
-  <section class="night" id="night"></section>
-  <section class="how"><h3>How it works</h3><ol>
-    <li><b>Play a quick game any time</b><span>Free. Pick a game and sit down.</span></li>
-    <li><b>Check the schedule</b><span>Each game night has its own day and time.</span></li>
-    <li><b>Show up on game night</b><span>Free to join. One big tournament.</span></li></ol></section>
-  <section class="sched"><h3>This week's game nights</h3>${NIGHTS.map(n=>`<button class="day" data-k="${n.k}"><span class="d">${n.short}<small>${hourName(n.hour)} ET</small></span><b>${n.name}</b><span class="p">${make(n.k,true).field}<small>players</small></span></button>`).join('')}</section>
-  <section class="quick"><h3>Quick games <small>open now</small></h3><div class="tiles2">${Object.keys(GAMES).map(gameTile).join('')}</div></section>
-  <section class="friends"><h3>Play with people you know</h3><div class="pair"><button class="btn gold" id="friend">Play a friend and talk</button><button class="btn" id="invite">Invite a friend</button></div></section>
-  </div>
-  <div class="trophies">${rec.played?`Your record: <b>${rec.played}</b> played · <b>${titles}</b> championship${titles===1?'':'s'}`:'Finish a tournament to start your trophy record.'}</div>`+'</div>';
+  endFriend();token++;T=null;clearSave();
+  const rec=record(),won=Object.values(rec.titles).reduce((a,b)=>a+b,0);
+  show(`<div id="homepage"><section class="night" id="night"></section>
+  <section><h3>Choose a game</h3><div class="games">${Object.keys(GAMES).map(k=>`<button class="game" data-k="${k}">${mark(k)}<span>${GAMES[k].title}</span></button>`).join('')}</div></section>
+  <button class="btn wide" id="friend">Play with a friend</button>
+  <p class="foot">Free to play. You never pay to enter.${rec.played?`<br>Tournaments played: ${rec.played}. Won: ${won}.`:''}</p>
+  ${adBox()}<div class="actions">${Object.keys(SPONSORS).length?'<button class="quiet" id="rules">Contest Rules</button>':''}<button class="quiet" id="privacy">Privacy</button></div></div>`);
+  bind('#rules',rulesScreen);bind('#privacy',privacyScreen);
   drawNight();
-  bind('.day',b=>{picked=NIGHTS.find(n=>n.k===b.dataset.k);drawNight();$('#night').scrollIntoView({block:'nearest'});});
-  bind('.game',e=>info(e.dataset.k,false));
-  bind('#friend',friendStart);bind('#invite',inviteScreen);
-  scrollTo(0,0);
+  bind('.game',e=>gameScreen(e.dataset.k));
+  bind('#friend',friendStart);
 }
-function info(k,big=false,preview=false){
+function gameScreen(k){
   token++;
-  const g=make(k,big);
-  app.innerHTML=`<h2>${g.title}</h2>${preview?'<div class="banner">Preview. This night is not open yet.</div>':''}<p class="center">${g.rule}</p><p class="center small"><b>How to play:</b> ${g.how}</p>
-  <p class="center"><b>${g.field} players</b><br><span class="small">Free to play.</span></p>
-  <div class="actions"><button class="btn" id="back">Back</button><button class="btn gold" id="enter">Play free</button></div>`;
+  show(`${backTo('Home')}<div class="title">${mark(k)}<h2>${GAMES[k].title}</h2></div>
+  <p class="lead">${make(k,false).rule}</p>
+  <div class="stack"><button class="btn primary" id="enter">Play</button><button class="btn" id="how">How to play</button></div>
+  <p class="note">The other players are computers for now.</p>`);
   bind('#back',lobby);
-  bind('#enter',()=>enterGame(k,big,preview));
-  scrollTo(0,0);
+  bind('#enter',()=>enterGame(k,false));
+  bind('#how',()=>howTo(k,0,()=>gameScreen(k),()=>enterGame(k,false),'Play'));
+}
+function howTo(k,i,back,done,doneLabel){
+  token++;
+  const steps=GAMES[k].steps,last=i===steps.length-1;
+  show(`<div class="mid"><h2>How to play</h2><p class="label">Step ${i+1} of ${steps.length}</p><p class="step">${steps[i]}</p>
+  <div class="pair"><button class="btn" id="back">Back</button><button class="btn primary" id="next">${last?doneLabel:'Next'}</button></div></div>`);
+  bind('#back',()=>i?howTo(k,i-1,back,done,doneLabel):back());
+  bind('#next',()=>last?done():howTo(k,i+1,back,done,doneLabel));
+}
+function nightsScreen(){
+  token++;
+  show(`${backTo('Home')}<h2>Game nights</h2><p class="lead">Once a week, free to join.</p>
+  <div class="list">${NIGHTS.map(n=>`<button data-k="${n.k}"><b>${n.name}</b><span>${whenText(n)}</span></button>`).join('')}</div>`);
+  bind('#back',lobby);
+  bind('.list button',b=>nightScreen(NIGHTS.find(n=>n.k===b.dataset.k)));
+}
+function nightScreen(n){
+  token++;
+  const on=until(n).left<=0,open=on&&!inNight(n);
+  show(`${backTo('Game nights')}<div class="title">${mark(n.k)}<h2>${n.name}</h2></div>
+  <p class="when">${on?(open?'On now. Open until '+endText(n)+'.':'You have played this one. See you next week.'):whenText(n)}</p>
+  <p class="lead">${make(n.k,true).rule}</p>
+  ${prizeLine(n.k)}
+  <div class="stack">${open?'<button class="btn primary" id="enter">Join game night</button>':'<button class="btn primary" id="remind">Remind me every week</button>'}<button class="btn" id="how">How to play</button></div>
+  <p class="note">The other players are computers for now.</p>
+  ${open||!location.hash.includes('test')?'':'<button class="quiet" id="preview">Testing: play this night now</button>'}`);
+  bind('#back',nightsScreen);
+  bind('#enter',()=>SPONSORS[n.k]?ask('Are you 18 or older?','Prize nights are free, and only for adults.','Yes, Join',()=>enterGame(n.k,true),'Go Back'):enterGame(n.k,true));bind('#preview',()=>enterGame(n.k,true,true));
+  bind('#remind',()=>remind(n));
+  bind('#how',()=>howTo(n.k,0,()=>nightScreen(n),()=>nightScreen(n),'Done'));
 }
 function enterGame(k,big,preview){
-  const bonus=big?bonusOf(k):0,g=make(k,big,bonus),n=NIGHTS.find(x=>x.k===k);
   if(big&&!preview){
+    const n=NIGHTS.find(x=>x.k===k);
     if(until(n).left>0||inNight(n))return lobby();
     const o=stash.get('boomIn');o[k]=until(n).at;stash.set('boomIn',o);
-    setBonus(k,0);
   }
-  if(!big&&g.buy){const to=n?k:nextNight().k;setBonus(to,bonusOf(to)+g.field*g.buy/10);}
-  pay(-g.buy);T={k,g,round:0,big,bonus};
+  T={k,g:make(k,big),round:0,big};
   if(k==='solo')solStart();else roundIntro();
 }
-const strip=()=>`<div class="strip"><span><b>${T.g.title}</b> · ${T.g.rounds[T.round]}</span><button class="link" id="leave">${Date.now()-armed<4000?'Tap again to forfeit':'Leave'}</button></div>`;
-let armed=0;
-function bindLeave(){bind('#leave',e=>{if(Date.now()-armed<4000){armed=0;lobby();}else{armed=Date.now();e.textContent='Tap again to forfeit';}});}
+const strip=()=>`<div class="strip"><span><b>${T.g.title}</b><br>${T.g.rounds[T.round]}</span><button class="link" id="leave">Leave Game</button></div>`;
+function bindLeave(){bind('#leave',()=>ask('Leave this game?','You will lose your place in this tournament.','Leave Game',lobby));}
 function roundIntro(){
   token++;save('intro');
   const g=T.g;
-  app.innerHTML=`${strip()}<h2>${g.rounds[T.round]}</h2><p class="center">Round ${T.round+1} of ${g.rounds.length}</p>
-  <table>${g.rounds.map((r,i)=>`<tr class="${i===T.round?'me':''}"><td>${r}</td><td>${i<T.round?'won':i===T.round?'you are here':''}</td></tr>`).join('')}</table>
-  <div class="actions"><button class="btn gold" id="next">Deal my hand</button></div>`;
+  show(`${strip()}<div class="mid"><p class="label">Round ${T.round+1} of ${g.rounds.length}</p><h2>${g.rounds[T.round]}</h2>
+  <div class="stack"><button class="btn primary" id="next">${T.k==='mah'?'Deal my tiles':'Deal my cards'}</button></div></div>`);
   bindLeave();
   bind('#next',()=>({gin:ginStart,war:warStart,mah:mahStart,hearts:trickStart,spades:trickStart})[T.k]());
 }
-function finish(prize,headline,detail=''){
-  const champ=!!T&&(headline.includes('won the tournament')||(prize>0&&prize===T.g.pays[0]?.[1]));
-  if(T)note(T.k,prize,champ);clearSave();T=null;if(prize)pay(prize);
-  app.innerHTML=`<h2>${headline}</h2><p class="center"><b>${champ?'Champion. Well played.':'Good game.'}</b></p>${detail}<div class="actions"><button class="btn gold" id="next">Back to the lobby</button></div>`;
+function finish(headline,detail='',champ=false){
+  if(T)note(T.k,champ);clearSave();T=null;
+  show(`<div class="mid"><h2>${headline}</h2><p class="lead">${champ?'Well played.':'Thanks for playing.'}</p>${detail}
+  <div class="stack"><button class="btn primary" id="next">Home</button></div>${adBox()}</div>`);
   bind('#next',lobby);
 }
 function advance(){T.round++;roundIntro();}
-// knockout games: win and move on, or take the prize for where you landed
+// knockout games: win and move on, or you are done
 function knockout(won){
-  const r=T.round,last=r===T.g.rounds.length-1,left=T.g.field>>r;
-  if(won)return last?finish(prizeAt(T.g,1),'You won the tournament!'):advance();
-  finish(prizeAt(T.g,left),last?'You finished 2nd':`Out: ${ord(left/2+1)} to ${ord(left)}`);
+  const last=T.round===T.g.rounds.length-1;
+  if(won)return last?finish('You won the tournament','',true):advance();
+  finish(last?'You finished 2nd':'You are out this time');
 }
 
 /* ===== gin rummy ===== */
@@ -383,26 +506,27 @@ function ginStart(){
   const foe=names(1)[0],mineFirst=Math.random()<.5;
   G={stock,you,opp,pile:[stock.pop()],step:mineFirst?'draw':'wait',drawn:null,banned:-1,sel:null,foe,who:null,log:mineFirst?'You go first.':foe+' goes first.'};
   ginTable();
-  if(!mineFirst)later(ginAI,900);
+  if(!mineFirst)later(ginAI,1400);
 }
 function ginTable(){
   save('gin');
-  const show=best(G.you),mine=G.step==='discard';
+  const show=best(G.you),mine=G.step==='discard',draw=G.step==='draw';
   const after=mine&&G.sel!==null?best(G.you.filter(c=>c!==G.sel)).pts:null;
   const cls=c=>(c===G.sel?'sel':'')+(c===G.drawn?' new':'');
-  const rest=[...show.rest].sort((a,b)=>S(a)-S(b)||a-b);
-  const banner=G.step==='draw'?'Tap the DECK or the FACE-UP card':G.step==='wait'?`${G.foe} is thinking...`:G.sel===null?'Tap the card you want to throw away':after===0?'GIN! Hit the red button':after<=10?`You can knock with ${pt(after)}`:`Throwing ${nm(G.sel)} leaves ${pt(after)}`;
+  const rest=[...show.rest].sort((a,b)=>S(a)-S(b)||a-b),top=G.pile.length?G.pile.at(-1):null;
+  const banner=draw?`${G.log} Your turn: take a card.`:G.step==='wait'?`${G.foe} is taking a turn.`:G.sel===null?'Tap the card you want to throw away.':after===0?`Gin! Throw away ${nm(G.sel)} to win.`:after<=10?`Throwing ${nm(G.sel)} leaves ${pt(after)}. You can knock.`:`Throwing ${nm(G.sel)} leaves ${pt(after)}.`;
   app.innerHTML=`${strip()}<div class="felt">
   <div class="center">Against <b>${G.foe}</b></div>
-  <div class="row"><button class="card back ${G.step==='draw'?'go':''}" id="stock">Deck</button>${G.pile.length?card(G.pile.at(-1),G.step==='draw'?'go':'','button','id="up"'):'<div class="card empty"></div>'}</div>
+  <div class="piles"><figure><div class="card back"></div><figcaption>Deck</figcaption></figure><figure>${top!==null?card(top):'<div class="card empty"></div>'}<figcaption>Face up</figcaption></figure></div>
   <div class="banner">${banner}</div>
   <div class="row" id="hand">${show.melds.map(m=>`<div class="set">${m.map(c=>card(c,cls(c),'button')).join('')}</div>`).join('')}${rest.map(c=>card(c,cls(c),'button')).join('')}</div>
-  <div class="center small">Green boxes are matched. Unmatched: <b>${pt(show.pts)}</b>. Knock at 10 or less.</div></div>
-  <div class="actions"><button class="btn" id="toss" ${mine&&G.sel!==null?'':'disabled'}>Throw away</button><button class="btn red" id="knock" ${mine&&after!==null&&after<=10?'':'disabled'}>${after===0?'GIN!':'Knock'}</button></div>
-  <div class="center small">${G.log}</div>`;
+  <div class="center">Green bar means matched.<br>Unmatched: <b>${pt(show.pts)}</b></div></div>
+  <div class="dock">${draw?`<button class="btn primary" id="stock">Draw From Deck</button>${top!==null?`<button class="btn primary" id="up">Take the ${nm(top)}</button>`:''}`
+    :mine?`<button class="btn primary" id="toss" ${G.sel!==null?'':'disabled'}>Throw This Card Away</button><button class="btn red" id="knock" ${after!==null&&after<=10?'':'disabled'}>${after===0?'Gin! End Hand':'Knock: End Hand'}</button>`
+    :`<button class="btn" disabled>Waiting for ${G.foe}</button>`}</div>`;
   bindLeave();
-  if(G.step==='draw'){bind('#hand button.card',()=>{$('.banner').textContent='Take a card first: tap the DECK or FACE-UP card';});bind('#stock',()=>ginDraw(false));bind('#up',()=>ginDraw(true));}
-  if(mine)bind('#hand button.card',b=>{const c=+b.dataset.c;if(c===G.banned)G.log='You just picked that up. Throw a different card.';else G.sel=c;ginTable();});
+  if(draw){bind('#hand button.card',()=>{$('.banner').textContent='Take a card first, with one of the buttons below.';});bind('#stock',()=>ginDraw(false));bind('#up',()=>ginDraw(true));}
+  if(mine)bind('#hand button.card',b=>{const c=+b.dataset.c;if(c===G.banned){$('.banner').textContent='You just picked that up. Choose a different card.';return;}G.sel=c;ginTable();});
   bind('#toss',()=>ginDiscard(false));bind('#knock',()=>ginDiscard(true));
 }
 function ginDraw(up){
@@ -415,7 +539,7 @@ function ginDiscard(knock){
   if(knock)return ginReveal('you');
   if(G.stock.length<=2)return ginReveal('empty');
   ginTable();
-  later(ginAI,900);
+  later(ginAI,1400);
 }
 function ginAI(){
   const now=best(G.opp).pts,top=G.pile.at(-1);
@@ -453,7 +577,7 @@ let W=null;
 function warStart(){
   token++;
   const d=shuffle([...Array(52).keys()]);
-  W={you:d.slice(0,26),foe:d.slice(26),won:[0,0],n:0,pot:0,up:null,name:names(1)[0],war:false,done:false,msg:'Tap Flip to start.'};
+  W={you:d.slice(0,26),foe:d.slice(26),won:[0,0],n:0,pot:0,up:null,name:names(1)[0],war:false,done:false,msg:'Tap Flip My Card to start.'};
   warTable();
 }
 function warFlip(){
@@ -475,7 +599,7 @@ function warTable(){
   <div class="row">${face(1)}</div><div class="banner">${W.msg}</div><div class="row">${face(0)}</div>
   <div class="center">You<br><b>${W.won[0]} cards</b></div></div>
   <div class="center small">${W.done?'Match over':W.n>=BATTLES?'Tied. Sudden death!':'Battle '+(W.n+1)+' of '+BATTLES}</div>
-  <div class="actions"><button class="btn gold" id="flip">${W.done?(W.won[0]===W.won[1]?'Deal again':'Continue'):W.war?'Go to war':'Flip'}</button></div>`;
+  <div class="dock"><button class="btn primary" id="flip">${W.done?(W.won[0]===W.won[1]?'Deal Again':'Continue'):W.war?'Flip for War':'Flip My Card'}</button></div>`;
   bindLeave();
   // short pause on the last card so a quick double tap does not skip the result
   if(W.done){const b=$('#flip');b.disabled=true;later(()=>b.disabled=false,900);}
@@ -546,7 +670,7 @@ function mahStart(){
 function mahOver(q,msg){M.phase='done';M.winner=q;M.msg=msg;M.sel=null;mahTable();}
 const wallOut=()=>mahOver(-1,'The tiles ran out. Nobody wins this one.');
 function mahTurn(){
-  if(M.turn){M.phase='bot';M.need=true;mahTable();return later(mahStep,700);}
+  if(M.turn){M.phase='bot';M.need=true;mahTable();return later(mahStep,1100);}
   if(!M.wall.length)return wallOut();
   const t=M.wall.pop();M.hands[0].push(t);M.hands[0].sort((a,b)=>a-b);M.drawn=t;M.sel=null;
   if(isWin(0))return mahOver(0,'Mahjong! You drew the winning tile.');
@@ -586,7 +710,7 @@ function mahClaim(q,o){
   M.turn=q;M.opts=[];M.sel=null;M.drawn=null;
   M.msg=`${who(q)} took the ${tname(t)}.`;
   if(!q){M.phase='discard';M.msg+=' Now throw one.';return mahTable();}
-  M.phase='bot';M.need=false;mahTable();later(mahStep,900);
+  M.phase='bot';M.need=false;mahTable();later(mahStep,1200);
 }
 function mahTable(){
   save('mah');
@@ -600,14 +724,14 @@ function mahTable(){
   const hand=M.hands[0],newAt=M.drawn===null?-1:hand.indexOf(M.drawn);
   const label=o=>o.kind==='pung'?'Take: three of a kind':'Take: '+[...o.use,M.discards[M.discards.length-1]].sort((a,b)=>a-b).map(t=>t%9+1).join('-');
   const buttons=done?`<button class="btn gold" id="mnext">${w<0?'Deal again':'Continue'}</button>`
-    :M.phase==='claim'?M.opts.map((o,i)=>`<button class="btn gold claim" data-i="${i}">${label(o)}</button>`).join('')+'<button class="btn" id="pass">Pass</button>'
-    :M.phase==='discard'?`<button class="btn gold" id="throw" ${M.sel===null?'disabled':''}>${M.sel===null?'Tap a tile':'Throw the '+tname(hand[M.sel])}</button>`
+    :M.phase==='claim'?M.opts.map((o,i)=>`<button class="btn gold claim" data-i="${i}">${label(o)}</button>`).join('')+'<button class="btn" id="pass">No Thanks</button>'
+    :M.phase==='discard'?`<button class="btn gold" id="throw" ${M.sel===null?'disabled':''}>${M.sel===null?'Choose a Tile':'Throw This Tile'}</button>`
     :`<button class="btn" disabled>${who(M.turn)} is playing</button>`;
   app.innerHTML=`${strip()}<div class="felt"><div class="seats">${seats}</div><div class="pile">${pile}</div></div>
   <div class="banner">${M.msg}</div><div class="melds">${mini(M.melds[0])}</div>
   <div class="tiles">${hand.map((t,i)=>tile(t,(i===M.sel?'sel ':'')+(i===newAt?'new':''),`data-i="${i}"`)).join('')}</div>
   <div class="center small">${done?'Hand over':mineSh<=1?'<b>One tile from winning!</b>':`You need ${mineSh} more good tiles to win`} · ${M.wall.length} left</div>
-  <div class="actions">${buttons}</div>`;
+  <div class="dock">${buttons}</div>`;
   bindLeave();
   bind('.tiles .tile',b=>{if(M.phase!=='discard')return;const i=+b.dataset.i;M.sel=M.sel===i?null:i;mahTable();});
   bind('#throw',()=>{if(M.phase!=='discard'||M.sel===null)return;const t=hand[M.sel];hand.splice(M.sel,1);mahThrown(0,t);});
@@ -619,8 +743,8 @@ function mahTable(){
 function mahNext(){
   if(M.winner<0)return mahStart();
   const r=T.round,last=r===T.g.rounds.length-1,left=T.g.field/4**r;
-  if(M.winner===0)return last?finish(prizeAt(T.g,1),'You won the tournament!'):advance();
-  finish(prizeAt(T.g,last?4:left),last?'You finished 2nd to 4th':`Out: ${ord(left/4+1)} to ${ord(left)}`);
+  if(M.winner===0)return last?finish('You won the tournament','',true):advance();
+  finish(last?'You finished 2nd to 4th':'You are out this time');
 }
 
 /* ===== hearts and spades ===== */
@@ -640,7 +764,7 @@ function trickStart(){
 function newDeal(){
   token++;
   const d=shuffle([...Array(52).keys()]);
-  Object.assign(H,{hands:[0,1,2,3].map(i=>sortHand(d.slice(i*13,i*13+13))),trick:[],broken:false,trickNo:0,pts:[0,0,0,0],tricks:[0,0,0,0],bids:[null,null,null,null],pick:new Set(),winner:null,msg:''});
+  Object.assign(H,{hands:[0,1,2,3].map(i=>sortHand(d.slice(i*13,i*13+13))),trick:[],broken:false,trickNo:0,pts:[0,0,0,0],tricks:[0,0,0,0],bids:[null,null,null,null],pick:new Set(),winner:null,msg:'',said:'',sel:null,bidPick:null});
   H.handNo++;
   if(H.kind==='hearts'){H.phase='pass';}
   else{
@@ -706,17 +830,15 @@ function aiPlay(p){
 }
 function play(p,c){
   if(H.phase!=='play'||H.turn!==p||!legal(p).includes(c))return;
-  H.hands[p].splice(H.hands[p].indexOf(c),1);H.trick.push({p,c});
+  H.hands[p].splice(H.hands[p].indexOf(c),1);H.trick.push({p,c});H.sel=null;
   if(S(c)===(H.kind==='spades'?0:1))H.broken=true;
-  H.msg='';
-  if(H.trick.length===4){
-    H.phase='settle';H.winner=winning(H.trick,H.kind==='spades').p;drawTable();
-    later(collect,1300);
-  }else{H.turn=(p+1)%4;drawTable();nextTurn();}
+  H.msg='';H.said=`${p?H.names[p]:'You'} played ${nm(c)}.`;
+  if(H.trick.length===4){H.phase='settle';H.winner=winning(H.trick,H.kind==='spades').p;drawTable();}
+  else{H.turn=(p+1)%4;drawTable();nextTurn();}
 }
-function nextTurn(){if(H.phase==='play'&&H.turn!==0){const p=H.turn;later(()=>play(p,aiPlay(p)),650);}}
+function nextTurn(){if(H.phase==='play'&&H.turn!==0){const p=H.turn;later(()=>play(p,aiPlay(p)),1100);}}
 function collect(){
-  const w=H.winner;H.tricks[w]++;H.pts[w]+=H.trick.reduce((s,t)=>s+points(t.c),0);H.trick=[];H.trickNo++;H.winner=null;
+  const w=H.winner;H.tricks[w]++;H.pts[w]+=H.trick.reduce((s,t)=>s+points(t.c),0);H.trick=[];H.trickNo++;H.winner=null;H.said='';
   if(H.trickNo===13)return scoreHand();
   H.phase='play';H.turn=w;drawTable();nextTurn();
 }
@@ -731,40 +853,44 @@ function passCards(){
   H.pick=new Set();H.phase='play';H.turn=H.hands.findIndex(h=>h.includes(TWOC));drawTable();nextTurn();
 }
 function setBid(n){if(H.phase!=='bid')return;H.bids[0]=n;H.phase='play';drawTable();nextTurn();}
-function seat(p){
-  const sp=H.kind==='spades';
-  const info=sp?(H.bids[p]===null?'':`bid ${H.bids[p]||'nil'} · took ${H.tricks[p]}`):`${H.total[p]+H.pts[p]} points`;
-  const role=sp&&p===2?' (partner)':'';
-  return `<div class="seat"><b>${H.names[p]}${role}</b>${info}</div>`;
-}
 function drawTable(){
   save('trick');
-  const at=p=>{const t=H.trick.find(t=>t.p===p);return `<div class="${H.winner===p?'win':''}">${t?card(t.c):'<div class="card empty"></div>'}</div>`;};
-  const myTurn=H.phase==='play'&&H.turn===0,ok=myTurn?legal(0):[];
-  let banner=H.phase==='pass'?`Pick 3 cards to pass to ${H.names[1]}`:H.phase==='bid'?'How many tricks will you take?':H.phase==='settle'?`${H.winner===0?'You take':H.names[H.winner]+' takes'} the trick`:myTurn?(H.trickNo===0&&!H.trick.length&&H.kind==='hearts'?'You lead the 2♣':'Your turn: tap a card'):`${H.names[H.turn]} is playing...`;
-  const cards=H.hands[0].map(c=>{
-    const cls=H.phase==='pass'?(H.pick.has(c)?'sel':''):myTurn?(ok.includes(c)?'go':'off'):'';
-    return card(c,cls,'button');
-  }).join('');
-  app.innerHTML=`${strip()}<div class="felt"><div class="trick">
-  <div style="grid-area:1/2">${seat(2)}</div>
-  <div style="grid-area:2/2">${at(2)}</div>
-  <div style="grid-area:2/1/3/2">${seat(1)}</div><div style="grid-area:3/1">${at(1)}</div>
-  <div style="grid-area:2/3/3/4">${seat(3)}</div><div style="grid-area:3/3">${at(3)}</div>
-  <div style="grid-area:4/2">${at(0)}</div>
-  <div style="grid-area:5/2">${seat(0)}</div></div></div>
+  const sp=H.kind==='spades';
+  const early=H.phase==='pass'||H.phase==='bid';
+  const spot=p=>{
+    const t=H.trick.find(t=>t.p===p);
+    const info=sp?(H.bids[p]===null?'':`Bid ${H.bids[p]||'nil'}${early?'':`<br>Took ${H.tricks[p]}`}`):`${H.total[p]+H.pts[p]} pts`;
+    return `<div class="spot ${H.winner===p?'win':''}"><b>${p?H.names[p]:'You'}</b>${sp?`<em>${p===2?'partner':'&nbsp;'}</em>`:''}${t?card(t.c):early?'':'<div class="card empty"></div>'}<span>${info}</span></div>`;
+  };
+  const myTurn=H.phase==='play'&&H.turn===0,ok=myTurn?legal(0):[],sel=myTurn&&ok.includes(H.sel)?H.sel:null,bid=H.bidPick??null,n=H.pick.size;
+  const banner=H.phase==='pass'?`Choose 3 cards to pass to ${H.names[1]}.`:H.phase==='bid'?'How many tricks will you take?'
+    :H.phase==='settle'?`${H.said||''} ${H.winner===0?'You take':H.names[H.winner]+' takes'} the trick.`
+    :H.msg?H.msg
+    :myTurn?(H.trickNo===0&&!H.trick.length&&!sp?'You start. Play the 2♣.':`${H.said||''} Your turn.`)
+    :`${H.said||''} ${H.names[H.turn]} is next.`;
+  const cards=H.hands[0].map(c=>card(c,H.phase==='pass'?(H.pick.has(c)?'sel':''):myTurn?(c===sel?'sel':ok.includes(c)?'':'off'):'','button')).join('');
+  const dock=H.phase==='pass'?`<button class="btn primary" id="pass" ${n===3?'':'disabled'}>${n===3?'Pass These 3 Cards':`Chosen ${n} of 3`}</button>`
+    :H.phase==='bid'?`<button class="btn primary" id="bid" ${bid===null?'disabled':''}>${bid===null?'Choose a Number':bid?`Bid ${bid} Trick${bid>1?'s':''}`:'Bid Nil (no tricks)'}</button>`
+    :H.phase==='settle'?'<button class="btn primary" id="trick">Next Trick</button>'
+    :`<button class="btn primary" id="playit" ${sel===null?'disabled':''}>${myTurn?'Play This Card':'Wait for Your Turn'}</button>`;
+  app.innerHTML=`${strip()}<div class="${H.phase==='bid'?'bidding':''}"><div class="felt"><div class="spots">${[1,2,3,0].map(spot).join('')}</div></div>
   <div class="banner">${banner}</div>
-  ${H.phase==='bid'?`<div class="bids">${[...Array(14).keys()].map(n=>`<button class="btn" data-bid="${n}">${n||'Nil'}</button>`).join('')}</div>`:''}
   <div class="row" id="hand">${cards}</div>
-  ${H.phase==='pass'?`<div class="actions"><button class="btn gold" id="pass" ${H.pick.size===3?'':'disabled'}>Pass ${H.pick.size}/3</button></div>`:''}
-  <div class="center small">${H.msg}</div>`;
+  ${H.phase==='bid'?`<div class="bids">${[...Array(14).keys()].map(v=>`<button class="btn ${v===bid?'primary':''}" data-bid="${v}">${v||'Nil'}</button>`).join('')}</div>`:''}<div class="dock">${dock}</div></div>`;
   bindLeave();
   bind('#hand button.card',b=>{const c=+b.dataset.c;
     if(H.phase==='pass'){if(H.pick.has(c))H.pick.delete(c);else if(H.pick.size<3)H.pick.add(c);drawTable();}
-    else if(H.phase==='play'&&H.turn===0){if(legal(0).includes(c))play(0,c);else{H.msg='You have to follow the suit that was led.';if(!H.trick.length)H.msg=H.kind==='spades'?'Spades cannot be led until someone has played one.':H.trickNo===0?'The 2♣ goes first.':'Hearts cannot be led until someone has played one.';drawTable();}}
+    else if(H.phase==='play'&&H.turn===0){
+      if(legal(0).includes(c)){H.sel=c;H.msg='';}
+      else H.msg=H.trick.length?'You have to follow the suit that was led.':H.trickNo===0&&!sp?'The 2♣ goes first.':`${sp?'Spades':'Hearts'} cannot be led until someone has played one.`;
+      drawTable();
+    }
   });
-  bind('[data-bid]',b=>setBid(+b.dataset.bid));
+  bind('[data-bid]',b=>{H.bidPick=+b.dataset.bid;drawTable();});
+  bind('#bid',()=>setBid(H.bidPick));
   bind('#pass',passCards);
+  bind('#playit',()=>{if(H.sel!=null)play(0,H.sel);});
+  bind('#trick',()=>{if(H.phase==='settle')collect();});
 }
 function scoreHand(){
   H.phase='done';
@@ -802,19 +928,17 @@ function showScore(){
     const r=T.round;
     if(again)return newDeal();
     if(H.kind==='spades'){
-      if(won)return last?finish(prizeAt(T.g,1),'Your team won the tournament!'):advance();
-      const teams=(T.g.field/2)>>r;
-      return finish(prizeAt(T.g,teams),last?'Your team finished 2nd':`Out: ${ord(teams/2+1)} to ${ord(teams)} team`);
+      if(won)return last?finish('Your team won the tournament','',true):advance();
+      return finish(last?'Your team finished 2nd':'Your team is out this time');
     }
-    if(last)return finish(prizeAt(T.g,place),place===1?'You won the tournament!':`You finished ${ord(place)}`);
+    if(last)return finish(place===1?'You won the tournament':`You finished ${ord(place)}`,'',place===1);
     if(won)return advance();
-    const left=T.g.field>>r;
-    finish(prizeAt(T.g,left),`Out: ${ord(left/2+1)} to ${ord(left)}`);
+    finish('You are out this time');
   });
 }
 
-/* ===== solitaire ===== */
-const LIMIT=300;
+/* ===== solitaire: no clock. Most cards home wins, fewer moves breaks a tie ===== */
+const EFFORT=300;
 let Z=null;
 function solDeal(deck){
   const d=[...deck],down=[],up=[];
@@ -827,9 +951,9 @@ const flip=(z,i)=>{if(!z.up[i].length&&z.down[i].length)z.up[i].push(z.down[i].p
 const home=z=>z.found.reduce((a,b)=>a+b,0);
 function dest(z,c,from){for(let j=0;j<7;j++)if(j!==from&&fits(z,c,j))return j;return -1;}
 function botRun(deck){
-  const z=solDeal(deck),miss=Math.random()*.45,quit=70+Math.random()*(LIMIT-70),pace=2+Math.random()*3;
-  let t=0,idle=0;
-  const act=()=>{t+=pace;idle=0;};
+  const z=solDeal(deck),miss=Math.random()*.45,quit=70+Math.random()*(EFFORT-70),pace=2+Math.random()*3;
+  let t=0,idle=0,moves=0;
+  const act=()=>{t+=pace;idle=0;moves++;};
   while(t<quit&&idle<=z.stock.length+z.waste.length+1){
     let moved=false;
     for(let i=0;i<7&&!moved;i++)if(goesHome(z,z.up[i].at(-1))){z.found[S(z.up[i].pop())]++;flip(z,i);moved=true;}
@@ -841,27 +965,25 @@ function botRun(deck){
     }
     if(!moved&&z.waste.length&&Math.random()>=miss){const j=dest(z,z.waste.at(-1),-1);if(j>=0){z.up[j].push(z.waste.pop());moved=true;}}
     if(moved){act();continue;}
-    t+=pace;idle++;
+    t+=pace;idle++;moves++;
     if(z.stock.length)z.waste.push(z.stock.pop());else{z.stock=z.waste.reverse();z.waste=[];}
   }
-  const won=z.down.every(d=>!d.length),cards=won?52:home(z),time=Math.min(LIMIT,Math.round(t));
-  return {score:cards*10+(won?LIMIT-time:0),cards,time};
+  const cards=z.down.every(d=>!d.length)?52:home(z);
+  return {score:cards,cards,moves};
 }
 const fieldLevel=()=>store.get('ktcField')||6;
-const better=(a,b)=>a.score>b.score||(a.score===b.score&&a.time<b.time);
+const better=(a,b)=>a.score>b.score||(a.score===b.score&&a.moves<b.moves);
 function fieldRun(deck,level){let b=botRun(deck);for(let n=Math.floor(Math.random()*level);n>0;n--){const x=botRun(deck);if(better(x,b))b=x;}return b;}
+const SOLTIP='Tap a card, then tap Move This Card.';
 function solStart(){
   token++;
   const deck=shuffle([...Array(52).keys()]);
-  Z={...solDeal(deck),deck,start:Date.now(),over:false,msg:'Tap a card and it moves to the best spot.'};
-  solDraw();tick();
+  Z={...solDeal(deck),deck,moves:0,sel:null,over:false,msg:SOLTIP};
+  solDraw();
 }
-const secs=()=>Math.min(LIMIT,Math.floor((Date.now()-Z.start)/1000));
-const clock=()=>{const s=LIMIT-secs();return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;};
-function tick(){const t=token;const id=setInterval(()=>{if(t!==token||Z.over)return clearInterval(id);const e=$('#clock');if(e){e.textContent=clock();save('solo');}if(secs()>=LIMIT){clearInterval(id);solEnd();}},500);}
 function solMove(src,i,idx){
   if(Z.over)return;
-  let done=false;
+  let done=false;Z.sel=null;
   if(src==='stock'){
     if(Z.stock.length){Z.waste.push(Z.stock.pop());done=true;}else if(Z.waste.length){Z.stock=Z.waste.reverse();Z.waste=[];done=true;}
   }else if(src==='waste'){
@@ -873,42 +995,49 @@ function solMove(src,i,idx){
     else if(!(idx===0&&!Z.down[i].length&&R(c)===12)){const j=dest(Z,c,i);if(j>=0){Z.up[j].push(...Z.up[i].splice(idx));done=true;}}
     if(done)flip(Z,i);
   }
-  if(done)Z.msg='';else Z.msg='That card has nowhere to go yet.';
+  if(done){Z.moves++;Z.msg=SOLTIP;}else Z.msg='That card has nowhere to go yet.';
   if(home(Z)===52)return solEnd();
   solDraw();
 }
-
+function solPick(src,i,idx){
+  if(Z.over)return;
+  const c=src==='waste'?Z.waste.at(-1):Z.up[i][idx];
+  Z.sel={src,i,idx};Z.msg=`You chose ${nm(c)}. Tap Move This Card.`;solDraw();
+}
 function solDraw(){
   save('solo');
-  const clear=Z.down.every(d=>!d.length);
-  const foundation=[0,1,2,3].map(s=>Z.found[s]?card(s*13+Z.found[s]-1):`<div class="card empty">${SUITS[s]}</div>`).join('');
+  const clear=Z.down.every(d=>!d.length),s=Z.sel;
+  const foundation=[0,1,2,3].map(u=>Z.found[u]?card(u*13+Z.found[u]-1):`<div class="card empty">${SUITS[u]}</div>`).join('');
   const cols=Z.up.map((u,i)=>{
     let y=0,html='';
-    for(let k=0;k<Z.down[i].length;k++){html+=`<div class="card back" style="top:${y}px"></div>`;y+=7;}
-    u.forEach((c,idx)=>{html+=card(c,'','button',`data-col="${i}" data-idx="${idx}" style="top:${y}px"`);y+=23;});
-    return `<div class="col">${html||'<div class="card empty">K</div>'}</div>`;
+    for(let k=0;k<Z.down[i].length;k++){html+=`<div class="card back" style="top:${y}px"></div>`;y+=8;}
+    u.forEach((c,idx)=>{html+=card(c,s&&s.src==='col'&&s.i===i&&idx>=s.idx?'picked':'','button',`data-col="${i}" data-idx="${idx}" style="top:${y}px"`);y+=31;});
+    return `<div class="col" style="height:${Math.max(100,y+70)}px">${html||'<div class="card empty">K</div>'}</div>`;
   }).join('');
-  app.innerHTML=`${strip()}<div class="strip"><span>Time <b id="clock">${clock()}</b></span><span>Cards home <b>${home(Z)}</b></span></div>
-  <div class="sol"><button class="card ${Z.stock.length?'back':'empty'}" id="stock">${Z.stock.length?'Deck':'Again'}</button>${Z.waste.length?card(Z.waste.at(-1),'','button','id="waste"'):'<div class="card empty"></div>'}<div></div>${foundation}</div>
-  <div class="actions">${clear?'<button class="btn gold" id="all">Send all home</button>':''}<button class="btn" id="turnin">Turn in score</button></div>
-  <div class="sol">${cols}</div><div class="center small">${Z.msg}</div>`;
+  app.innerHTML=`${strip()}<p class="center">Cards home: <b>${home(Z)}</b> of 52</p>
+  <div class="sol"><div class="card ${Z.stock.length?'back':'empty'}"></div>${Z.waste.length?card(Z.waste.at(-1),s&&s.src==='waste'?'picked':'','button','id="waste"'):'<div class="card empty"></div>'}<div></div>${foundation}</div>
+  <div class="banner">${Z.msg}</div>
+  <div class="actions">${clear?'<button class="btn primary" id="all">Send All Cards Home</button>':`<button class="btn" id="stock">${Z.stock.length?'Draw a Card':'Turn Deck Over'}</button><button class="btn primary" id="move" ${s?'':'disabled'}>Move This Card</button>`}<button class="btn" id="turnin">Finish Game</button></div>
+  <div class="sol">${cols}</div>`;
   bindLeave();
-  bind('#stock',()=>solMove('stock'));bind('#waste',()=>solMove('waste'));
-  bind('[data-col]',b=>solMove('col',+b.dataset.col,+b.dataset.idx));
-  bind('#turnin',solEnd);
+  bind('#stock',()=>solMove('stock'));bind('#waste',()=>solPick('waste'));
+  bind('[data-col]',b=>solPick('col',+b.dataset.col,+b.dataset.idx));
+  bind('#move',()=>{const m=Z.sel;if(m)solMove(m.src,m.i,m.idx);});
+  bind('#turnin',()=>ask('Finish this game?','Your cards will be counted now.','Finish Game',solEnd));
   bind('#all',()=>{Z.found=[13,13,13,13];solEnd();});
 }
 function solEnd(){
   if(Z.over)return;Z.over=true;
-  const time=secs(),cards=home(Z),score=cards*10+(cards===52?LIMIT-time:0);
+  const cards=home(Z),moves=Z.moves;
   const size=T.g.field,field=names(24),bots=Array.from({length:size-1},(_,i)=>({...fieldRun(Z.deck,fieldLevel()),name:`${field[i%24]} ${Math.floor(i/24)+1}`}));
-  const list=[...bots,{score,cards,time,name:'You',me:true}].sort((a,b)=>b.score-a.score||a.time-b.time||(a.me?1:b.me?-1:0));
+  const list=[...bots,{score:cards,cards,moves,name:'You',me:true}].sort((a,b)=>b.score-a.score||a.moves-b.moves||(a.me?-1:b.me?1:0));
   const place=list.findIndex(x=>x.me)+1;
-  const prize=prizeAt(T.g,place);
-  store.set('ktcField',Math.max(1,Math.min(30,fieldLevel()+(prize?3:-1))));
+  const didWell=place<=Math.max(2,Math.floor(size/4));
+  store.set('ktcField',Math.max(1,Math.min(30,fieldLevel()+(didWell?3:-1))));
   const shown=list.slice(0,5).map((x,i)=>[x,i+1]);if(place>5)shown.push([list[place-1],place]);
-  finish(prize,`You placed ${ord(place)} of ${size}`,`<table>${shown.map(([x,n])=>`<tr class="${x.me?'me':''}"><td>${n}. ${x.name}</td><td>${x.cards} cards</td></tr>`).join('')}</table><p class="center small">Ties go to the faster time.</p>`);
+  finish(`You placed ${ord(place)} of ${size}`,`<table>${shown.map(([x,n])=>`<tr class="${x.me?'me':''}"><td>${n}. ${x.name}</td><td>${x.cards} cards</td></tr>`).join('')}</table><p class="center">Ties go to fewer moves.</p>`,place===1);
 }
+
 /* ===== invite a friend, and a private gin table for two ===== */
 // The person who makes the table deals and checks every move; the friend's phone connects straight to it.
 // Fine for a friendly game. It is not secure enough for money.
@@ -917,6 +1046,7 @@ let P=null;
 const base=()=>location.origin+location.pathname;
 const cleanName=s=>String(s||'').replace(/[^\p{L}\p{N} '.-]/gu,'').trim().slice(0,12);
 const randCode=()=>[...crypto.getRandomValues(new Uint8Array(10))].map(n=>'abcdefghjkmnpqrstuvwxyz23456789'[n%31]).join('');
+const tableNo=()=>String(10000+crypto.getRandomValues(new Uint32Array(1))[0]%90000);
 const sess={get(k){try{return JSON.parse(sessionStorage.getItem(k))}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{sessionStorage.removeItem(k)}catch(e){}}};
 const myName=()=>{try{return localStorage.getItem('boomName')||''}catch(e){return ''}};
 function readName(){const n=cleanName($('#name').value);try{localStorage.setItem('boomName',n)}catch(e){}return n;}
@@ -928,21 +1058,29 @@ async function shareLink(url,text){
 }
 function inviteScreen(){
   token++;
-  app.innerHTML=`<h2>Invite a friend</h2><p class="center">Send them the game. No account or download.</p><div class="urlbox">${base()}</div>
+  app.innerHTML=`<h2>Send the game</h2><p class="center">No account or download needed.</p><div class="urlbox">${base()}</div>
   <div class="actions"><button class="btn" id="back">Back</button><button class="btn gold" id="share">Send the link</button></div><div class="center small" id="note"></div>`;
-  bind('#back',lobby);bind('#share',()=>shareLink(base(),'Come play cards with me on The Boombino.'));
+  bind('#back',friendStart);bind('#share',()=>shareLink(base(),'Come play cards with me on The Boombino.'));
 }
-const privacy='<p class="center small">Your two phones connect through a free service called PeerJS. Your friend\'s device may be able to see your internet address, so only play with people you know. Your mic stays off unless you turn it on, and the app does not record it.</p>';
+const privacy='<p class="note">Only play with people you know, because their device may see your internet address. We connect you through a free service called PeerJS. Your mic is off unless you turn it on. Nothing is recorded.</p>';
 function friendStart(){
   token++;
-  app.innerHTML=`<h2>Play a friend</h2><p class="center">A private gin rummy table for two. No money at stake.</p>
+  app.innerHTML=`<h2>Play a friend</h2><p class="center">Gin Rummy for two. One person makes a table. The other joins it.</p>
   <input class="name" id="name" maxlength="12" placeholder="Your first name" aria-label="Your first name" value="${cleanName(myName())}">
-  <div class="actions"><button class="btn" id="back">Back</button><button class="btn gold" id="make">Make a table</button></div>${privacy}`;
-  bind('#back',lobby);bind('#make',()=>hostTable(readName()));
+  <div class="stack"><button class="btn primary" id="make">Make a Table</button><button class="btn" id="joinnum">Join a Table</button><button class="btn" id="back">Back</button></div><button class="quiet" id="send">Just send them the game</button>${privacy}`;
+  bind('#back',lobby);bind('#make',()=>hostTable(readName()));bind('#joinnum',()=>{readName();numberScreen();});bind('#send',inviteScreen);
+}
+function numberScreen(){
+  token++;
+  app.innerHTML=`<h2>Join a Table</h2><p class="center">Type the 5 numbers shown on the other screen.</p>
+  <input class="name tablein" id="num" inputmode="numeric" pattern="[0-9]*" maxlength="5" autocomplete="off" aria-label="Table number">
+  <div class="banner" id="msg"></div><div class="stack"><button class="btn primary" id="go">Join the Table</button><button class="btn" id="back">Back</button></div>${privacy}`;
+  const go=()=>{const n=$('#num').value.replace(/\D/g,'');if(n.length!==5){$('#msg').textContent='The table number has 5 numbers.';return;}joinTable(n,myName());};
+  bind('#go',go);bind('#back',friendStart);$('#num').addEventListener('keydown',e=>{if(e.key==='Enter')go();});
 }
 function joinScreen(code){
-  token++;pay(0);
-  app.innerHTML=`<h2>You're invited</h2><p class="center">A friend wants to play gin rummy with you. No money at stake.</p>
+  token++;
+  app.innerHTML=`<h2>You're invited</h2><p class="center">A friend wants to play Gin Rummy with you.</p>
   <input class="name" id="name" maxlength="12" placeholder="Your first name" aria-label="Your first name" value="${cleanName(myName())}">
   <div class="actions"><button class="btn" id="back">Not now</button><button class="btn gold" id="join">Join the table</button></div>${privacy}`;
   bind('#back',leaveFriend);bind('#join',()=>joinTable(code,readName()));
@@ -959,7 +1097,7 @@ async function startPeer(p){
 }
 function hostTable(name,kept){
   token++;T=null;
-  P={host:true,code:kept?kept.code:randCode(),F:kept?kept.F:null,guestKey:kept?kept.guestKey:null,name,conn:null,view:null,sel:null,note:'',tried:0};
+  P={host:true,code:kept?kept.code:tableNo(),F:kept?kept.F:null,guestKey:kept?kept.guestKey:null,name,conn:null,view:null,sel:null,note:'',tried:0};
   if(P.F){P.view=viewFor(P.F,0);P.note='Waiting for your friend to reconnect...';}
   keep();startPeer(P);
 }
@@ -1009,7 +1147,8 @@ function openPeer(p){
   });
   peer.on('error',e=>{
     if(P!==p||online())return;
-    p.note=e.type==='peer-unavailable'?'The table is not open yet. Ask your friend to keep their Boombino page open. Still trying...':'Having trouble connecting. Still trying...';
+    if(p.host&&!p.F&&e.type==='unavailable-id'){p.code=tableNo();p.open=false;keep();return openPeer(p);} // number already in use
+    p.note=e.type==='peer-unavailable'?'No table with that number yet. Check the number. To type it again, tap Leave Game.':'Having trouble connecting. Still trying...';
     friendRender();
   });
 }
@@ -1030,7 +1169,8 @@ function dial(p){
     if(P!==p||p.conn!==c)return;
     if(m.type==='full'){p.full=true;p.ready=false;p.view=null;p.note='That table already has two players.';return friendRender();}
     if(m.type==='voice')return heard(p,m);
-    if(m.type==='view'){if(!p.view||p.view.n!==m.v.n||p.view.step!==m.v.step)p.sel=null;p.view=m.v;p.note='';friendRender();if(!p.rang){p.rang=true;ring(p);}}
+    if(m.type==='say')return hear(p,m);
+    if(m.type==='view'){if(!p.view||p.view.n!==m.v.n||p.view.step!==m.v.step)p.sel=null;p.view=m.v;p.note='';p.heard='';friendRender();if(!p.rang){p.rang=true;ring(p);}}
   });
   c.on('close',()=>{if(P===p&&p.conn===c){p.conn=null;hush(p);quiet(p);p.note='Lost the connection. Trying again...';friendRender();}});
 }
@@ -1043,7 +1183,7 @@ function hostData(p,c,m){
     if(!p.F)deal(p,foe);else p.F.names[1]=foe;
     p.note='';sync(p);return ring(p);
   }
-  if(p.conn===c){if(m.type==='voice')heard(p,m);else act(p,1,m);}
+  if(p.conn===c){if(m.type==='voice')heard(p,m);else if(m.type==='say')hear(p,m);else act(p,1,m);}
 }
 function deal(p,foe){
   const old=p.F,stock=shuffle([...Array(52).keys()]),hands=[stock.splice(0,10),stock.splice(0,10)];
@@ -1084,55 +1224,62 @@ function viewFor(F,s){
     result:r?{mine:r.h[s],theirs:r.h[1-s],won:r.winner===s,tie:r.winner<0,iKnocked:r.knocker===s,deckOut:r.knocker<0,gin:r.gin}:null};
 }
 function sync(p){
-  keep();p.view=viewFor(p.F,0);
+  keep();p.view=viewFor(p.F,0);p.heard='';
   if(online())p.conn.send({type:'view',v:viewFor(p.F,1)});
   friendRender();
 }
 function move(m){if(!P||!online())return;if(P.host)act(P,0,m);else P.conn.send(m);}
+// ready-made messages, so talking never depends on being able to hear
+const SAY=['Good game','Nice move','Take your time','One moment please'];
+function hear(p,m){const t=SAY[m.i];if(!t)return;p.heard=`${p.view?p.view.foe:'Your friend'} says: “${t}.”`;friendRender();}
 function friendRender(){
   const p=P;if(!p)return;
-  const head=`<div class="strip"><span><b>Gin Rummy</b> · friendly game</span><button class="link" id="leave">${Date.now()-armed<4000?'Tap again to leave':'Leave'}</button></div>`;
-  const bindOut=()=>bind('#leave',e=>{if(!p.view||Date.now()-armed<4000){armed=0;leaveFriend();}else{armed=Date.now();e.textContent='Tap again to leave';}});
+  const head='<div class="strip"><span><b>Gin Rummy</b><br>Friendly game</span><button class="link" id="leave">Leave Game</button></div>';
+  const bindOut=()=>bind('#leave',()=>p.view?ask('Leave this game?','Your friend will see that you left.','Leave Game',leaveFriend):leaveFriend());
   const v=p.view;
   if(!v){
     const url=base()+'?table='+p.code;
     if(p.host&&p.open){
-      app.innerHTML=`${head}<h2>Your table is ready</h2><p class="center">Text this link to one friend. Keep this page open.</p><div class="urlbox">${url}</div>
-      <div class="actions"><button class="btn gold" id="share">Send the link</button></div><div class="center small" id="note"></div><div class="banner">Waiting for your friend to join...</div>`;
+      app.innerHTML=`${head}<h2>Your table number</h2><p class="tableno">${p.code}</p><p class="center">On the other tablet or phone, tap <b>Play with a friend</b>, then <b>Join a Table</b>, and type this number.</p>
+      <div class="banner">Waiting for the other player. Keep this page open.</div><button class="quiet" id="share">Or send a link instead</button><div class="center" id="note"></div>`;
       bind('#share',()=>shareLink(url,'Play gin rummy with me on The Boombino.'));
-    }else app.innerHTML=`${head}<h2>${p.host?'Making your table':'Joining'}</h2><div class="banner">${p.note||'One moment...'}</div>`;
+    }else app.innerHTML=`${head}<h2>${p.host?'Making your table':'Joining table '+p.code}</h2><div class="banner">${p.note||'One moment.'}</div>`;
     return bindOut();
   }
-  const voice=`<div class="actions"><button class="btn ${p.mic?'gold':''}" id="mic">${p.mic?'Mic is on. Tap to turn off':'Turn on mic to talk'}</button>${p.blocked?'<button class="btn gold" id="hear">Tap to hear '+v.foe+'</button>':''}</div>
-  <div class="center small">${p.micNote||(p.foeMic?v.foe+"'s mic is on.":'')}</div>`;
-  const bindVoice=()=>{bind('#mic',micToggle);bind('#hear',()=>voiceBox().play().then(()=>{p.blocked=false;friendRender();}).catch(()=>{}));};
-  const on=online(),score=`<div class="center small">Hands won: you <b>${v.wins[0]}</b>, ${v.foe} <b>${v.wins[1]}</b></div>`;
+  const on=online(),heardLine=p.heard?p.heard+' ':'';
+  const extras=`<div class="says">${SAY.map((t,i)=>`<button class="btn" data-say="${i}" ${on?'':'disabled'}>${t}</button>`).join('')}</div>
+  <div class="actions"><button class="btn ${p.mic?'primary':''}" id="mic">${p.mic?'Turn Off Microphone':'Turn On Microphone'}</button>${p.blocked?'<button class="btn primary" id="hear">Tap to Hear '+v.foe+'</button>':''}</div>
+  <p class="center">${p.micNote||(p.foeMic?v.foe+"'s microphone is on.":'')}</p>`;
+  const bindExtras=()=>{bind('#mic',micToggle);bind('#hear',()=>voiceBox().play().then(()=>{p.blocked=false;friendRender();}).catch(()=>{}));
+    bind('[data-say]',b=>{if(online()){const i=+b.dataset.say;p.conn.send({type:'say',i});b.textContent='Sent';}});};
+  const score=`<p class="center">Hands won: you <b>${v.wins[0]}</b>, ${v.foe} <b>${v.wins[1]}</b></p>`;
   if(v.step==='done'){
     const r=v.result,who=r.iKnocked?'You':v.foe;
-    const title=r.deckOut?(r.tie?'Deck ran out. Dead even.':r.won?'Deck ran out. You win!':`Deck ran out. ${v.foe} wins.`):r.gin?`${who} went GIN!`:r.won===r.iKnocked?`${who} knocked and won`:`UNDERCUT! ${who} knocked and got beaten`;
-    const show=h=>`<div class="row">${h.melds.map(m=>`<div class="set">${m.map(c=>card(c)).join('')}</div>`).join('')}${[...h.rest].sort((a,b)=>a-b).map(c=>card(c)).join('')}</div>${h.laid&&h.laid.length?`<div class="center small">Laid off: ${h.laid.map(nm).join(' ')}</div>`:''}`;
-    app.innerHTML=`${head}<h2>${title}</h2><div class="banner">${on?(r.tie?'Nobody wins this one.':r.won?'You win the hand!':v.foe+' wins the hand.'):p.note}</div>
-    <p class="center">${v.foe}: <b>${pt(r.theirs.pts)}</b></p>${show(r.theirs)}<p class="center">You: <b>${pt(r.mine.pts)}</b></p>${show(r.mine)}${score}
-    <div class="actions"><button class="btn gold" id="again" ${on?'':'disabled'}>Deal again</button></div>${voice}`;
-    bindOut();bindVoice();return bind('#again',()=>move({type:'again'}));
+    const title=r.deckOut?(r.tie?'Deck ran out. Dead even.':r.won?'Deck ran out. You win!':`Deck ran out. ${v.foe} wins.`):r.gin?`${who} went gin!`:r.won===r.iKnocked?`${who} knocked and won`:`${who} knocked and got beaten`;
+    const hand=h=>`<div class="row">${h.melds.map(m=>`<div class="set">${m.map(c=>card(c)).join('')}</div>`).join('')}${[...h.rest].sort((a,b)=>a-b).map(c=>card(c)).join('')}</div>${h.laid&&h.laid.length?`<p class="center">Laid off: ${h.laid.map(nm).join(' ')}</p>`:''}`;
+    app.innerHTML=`${head}<h2>${title}</h2><div class="banner">${heardLine}${on?(r.tie?'Nobody wins this one.':r.won?'You win the hand!':v.foe+' wins the hand.'):p.note}</div>
+    <p class="center">${v.foe}: <b>${pt(r.theirs.pts)}</b></p>${hand(r.theirs)}<p class="center">You: <b>${pt(r.mine.pts)}</b></p>${hand(r.mine)}${score}
+    <div class="dock"><button class="btn primary" id="again" ${on?'':'disabled'}>Deal Again</button></div>${extras}`;
+    bindOut();bindExtras();return bind('#again',()=>move({type:'again'}));
   }
   const show=best(v.hand),drawing=on&&v.myTurn&&v.step==='draw',tossing=on&&v.myTurn&&v.step==='discard';
   if(!v.hand.includes(p.sel))p.sel=null;
   const after=tossing&&p.sel!==null?best(v.hand.filter(c=>c!==p.sel)).pts:null;
   const cls=c=>(c===p.sel?'sel':'')+(c===v.drawn?' new':'');
   const rest=[...show.rest].sort((a,b)=>S(a)-S(b)||a-b);
-  const banner=!on?p.note:drawing?'Your turn. Tap the DECK or the FACE-UP card':!v.myTurn?`${v.foe} is playing...`:p.sel===null?'Tap the card you want to throw away':after===0?'GIN! Hit the red button':after<=10?`You can knock with ${pt(after)}`:`Throwing ${nm(p.sel)} leaves ${pt(after)}`;
-  const l=v.last,log=!l?(v.myTurn?'You go first.':v.foe+' goes first.'):l.k==='toss'?`${l.mine?'You':v.foe} threw away ${nm(l.c)}.`:l.mine?`You picked up ${nm(l.c)} (shaded blue).`:l.up?`${v.foe} took the ${nm(l.c)}.`:`${v.foe} took a card from the deck.`;
+  const l=v.last,log=!l?(v.myTurn?'You go first.':v.foe+' goes first.'):l.k==='toss'?`${l.mine?'You':v.foe} threw away ${nm(l.c)}.`:l.mine?`You picked up ${nm(l.c)}.`:l.up?`${v.foe} took ${nm(l.c)}.`:`${v.foe} drew from the deck.`;
+  const banner=!on?p.note:drawing?`${log} Your turn: take a card.`:!v.myTurn?`${log} ${v.foe} is playing.`:p.sel===null?'Tap the card you want to throw away.':after===0?`Gin! Throw away ${nm(p.sel)} to win.`:after<=10?`Throwing ${nm(p.sel)} leaves ${pt(after)}. You can knock.`:`Throwing ${nm(p.sel)} leaves ${pt(after)}.`;
   app.innerHTML=`${head}<div class="felt"><div class="center">Against <b>${v.foe}</b></div>
-  <div class="row"><button class="card back ${drawing?'go':''}" id="stock">Deck</button>${v.top!==null?card(v.top,drawing?'go':'','button','id="up"'):'<div class="card empty"></div>'}</div>
-  <div class="banner">${banner}</div>
+  <div class="piles"><figure><div class="card back"></div><figcaption>Deck</figcaption></figure><figure>${v.top!==null?card(v.top):'<div class="card empty"></div>'}<figcaption>Face up</figcaption></figure></div>
+  <div class="banner">${heardLine}${banner}</div>
   <div class="row" id="hand">${show.melds.map(m=>`<div class="set">${m.map(c=>card(c,cls(c),'button')).join('')}</div>`).join('')}${rest.map(c=>card(c,cls(c),'button')).join('')}</div>
-  <div class="center small">Green boxes are matched. Unmatched: <b>${pt(show.pts)}</b>. Knock at 10 or less.</div></div>
-  <div class="actions"><button class="btn" id="toss" ${tossing&&p.sel!==null?'':'disabled'}>Throw away</button><button class="btn red" id="knock" ${after!==null&&after<=10?'':'disabled'}>${after===0?'GIN!':'Knock'}</button></div>
-  <div class="center small">${log}</div>${score}${voice}`;
-  bindOut();bindVoice();
+  <div class="center">Green bar means matched.<br>Unmatched: <b>${pt(show.pts)}</b></div></div>
+  <div class="dock">${drawing?`<button class="btn primary" id="stock">Draw From Deck</button>${v.top!==null?`<button class="btn primary" id="up">Take the ${nm(v.top)}</button>`:''}`
+    :tossing?`<button class="btn primary" id="toss" ${p.sel!==null?'':'disabled'}>Throw This Card Away</button><button class="btn red" id="knock" ${after!==null&&after<=10?'':'disabled'}>${after===0?'Gin! End Hand':'Knock: End Hand'}</button>`
+    :`<button class="btn" disabled>Waiting for ${v.foe}</button>`}</div>${score}${extras}`;
+  bindOut();bindExtras();
   if(drawing){bind('#stock',()=>move({type:'draw',up:false}));bind('#up',()=>move({type:'draw',up:true}));}
-  bind('#hand button.card',b=>{if(!tossing){if(drawing)$('.banner').textContent='Take a card first: tap the DECK or FACE-UP card';return;}const c=+b.dataset.c;if(c===v.banned){$('.banner').textContent='You just picked that up. Throw a different card.';return;}p.sel=c;friendRender();});
+  bind('#hand button.card',b=>{if(!tossing){if(drawing)$('.banner').textContent='Take a card first, with one of the buttons below.';return;}const c=+b.dataset.c;if(c===v.banned){$('.banner').textContent='You just picked that up. Choose a different card.';return;}p.sel=c;friendRender();});
   const toss=knock=>{if(p.sel===null)return;const c=p.sel;p.sel=null;move({type:'discard',card:c,knock});};
   bind('#toss',()=>toss(false));bind('#knock',()=>toss(true));
 }
@@ -1146,9 +1293,10 @@ function endFriend(){
 // leaving a friend table keeps any tournament you had going
 function leaveFriend(){endFriend();history.replaceState(null,'',location.pathname);if(!resume())lobby();}
 
+startControls();
 const invited=new URLSearchParams(location.search).get('table'),kept=sess.get(TKEY);
-if(invited&&/^[a-z0-9]{10}$/.test(invited))joinScreen(invited);
-else if(kept){pay(0);hostTable(kept.name,kept);}
+if(invited&&/^\d{5}$/.test(invited))joinScreen(invited);
+else if(kept)hostTable(kept.name,kept);
 else if(!resume())lobby();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
