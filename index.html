@@ -170,6 +170,9 @@ textarea{display:block;width:100%;max-width:360px;margin:8px auto;font:22px var(
 .match{border:1px solid var(--rule);border-radius:4px;background:var(--sheet);padding:8px 12px 12px;margin:12px 0;text-align:center}.match .vs{font-size:24px;font-weight:700;margin:4px 0}.match .pair{margin-top:8px}
 .who{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0}.who .btn{min-height:52px;padding:6px 16px}.warn{color:var(--red);font-weight:700}
 input.name{margin:10px auto}
+.piles figcaption{display:block}.piles button.card{cursor:pointer}.card.go{outline:4px solid #e0ab33}
+.actions.under{display:flex;gap:14px;margin:12px 0 6px}.under .btn{flex:1;min-height:60px;margin:0}
+@media (max-height:820px){.card{height:76px}.row{min-height:82px;padding-top:6px;row-gap:8px}.actions.under{margin:8px 0 4px}.under .btn{min-height:54px}.piles{margin:0}.felt .banner{margin:4px 0;min-height:0}}
 </style>
 </head>
 <body>
@@ -269,7 +272,7 @@ function ask(title,text,yesLabel,yes,noLabel='Go Back'){
 }
 function helpScreen(){
   const tips=mode==='host'?['Each box is one table.','Tap Record a Winner to choose who won.','Tap Start the Next Round when every table is finished.']
-    :mode==='table'?['Take a card with one of the two big buttons.','Tap a card, then tap Throw This Card Away.','Win 2 hands to win the match.']
+    :mode==='table'?['Tap the Deck or the face-up card to take a card.','Tap a card in your hand, then tap Throw Away.','Win 2 hands to win the match.']
     :['Tap Start Gin Night.','Play your match.','Win 2 hands to move to the next round.'];
   openSheet(`<h2>Get Help</h2><ol class="tips">${tips.map(t=>`<li>${t}</li>`).join('')}</ol><div class="stack"><button class="btn" id="no">Go Back</button></div>`);
   $('#no').onclick=closeSheet;
@@ -299,7 +302,7 @@ function home(){
   bind('#start',()=>{const n=cleanName($('#name').value);disk.set('boomName',n);startNight(n||'You');});
   bind('#how',()=>howTo(0));bind('#desk',hostStart);
 }
-const STEPS=['Take a card from the deck or the face-up pile.','Tap a card, then tap Throw This Card Away.','Match same numbers, or runs in one suit. Knock when the rest adds up to 10 or less.'];
+const STEPS=['Take a card from the deck or the face-up pile.','Tap a card in your hand, then tap Throw Away.','Match same numbers, or runs in one suit. Knock when the rest adds up to 10 or less.'];
 function howTo(i){
   show(`<div class="mid"><h2>How to play</h2><p class="label">Step ${i+1} of ${STEPS.length}</p><p class="step">${STEPS[i]}</p>
   <div class="pair"><button class="btn" id="back">Back</button><button class="btn primary" id="next">${i===STEPS.length-1?'Done':'Next'}</button></div></div>`);
@@ -395,18 +398,17 @@ function drawTable(){
   const cls=c=>(c===sel?'sel':'')+(c===v.drawn?' new':'');
   const rest=[...got.rest].sort((a,b)=>S(a)-S(b)||a-b);
   const l=v.last,log=!l?(v.myTurn?'You go first.':v.foe+' goes first.'):l.k==='toss'?`${l.mine?'You':v.foe} threw away ${nm(l.c)}.`:l.mine?`You picked up ${nm(l.c)}.`:l.up?`${v.foe} took ${nm(l.c)}.`:`${v.foe} drew from the deck.`;
-  const banner=drawing?`${log} Your turn: take a card.`:!v.myTurn?`${log} ${v.foe} is playing.`:sel===null?'Tap the card you want to throw away.':after===0?`Gin! Throw away ${nm(sel)} to win.`:after<=10?`Throwing ${nm(sel)} leaves ${pt(after)}. You can knock.`:`Throwing ${nm(sel)} leaves ${pt(after)}.`;
+  const banner=drawing?`${log} Your turn: tap the Deck or the face-up card.`:!v.myTurn?`${log} ${v.foe} is playing.`:sel===null?'Tap the card you want to throw away.':after===0?`Gin! Throw away ${nm(sel)} to win.`:after<=10?`Throwing ${nm(sel)} leaves ${pt(after)}. You can knock.`:`Throwing ${nm(sel)} leaves ${pt(after)}.`;
   app.innerHTML=`${head}<div class="felt"><div class="center">Against <b>${v.foe}</b></div>
-  <div class="piles"><figure><div class="card back"></div><figcaption>Deck</figcaption></figure><figure>${v.top!==null?card(v.top):'<div class="card empty"></div>'}<figcaption>Face up</figcaption></figure></div>
+  <div class="piles"><figure><button class="card back ${drawing?'go':''}" id="stock" aria-label="Deck"></button><figcaption>Deck</figcaption></figure><figure>${v.top!==null?card(v.top,drawing?'go':'','button','id="up"'):'<div class="card empty"></div>'}<figcaption>Face up</figcaption></figure></div>
   <div class="banner">${banner}</div>
   <div class="row" id="hand">${got.melds.map(x=>`<div class="set">${x.map(c=>card(c,cls(c),'button')).join('')}</div>`).join('')}${rest.map(c=>card(c,cls(c),'button')).join('')}</div>
+  <div class="actions under"><button class="btn" id="toss" ${tossing&&sel!==null?'':'disabled'}>Throw Away</button><button class="btn red" id="knock" ${after!==null&&after<=10?'':'disabled'}>${after===0?'Gin!':'Knock'}</button></div>
   <div class="center">Green bar means matched.<br>Unmatched: <b>${pt(got.pts)}</b></div></div>
-  <div class="dock">${drawing?`<button class="btn primary" id="stock">Draw From Deck</button>${v.top!==null?`<button class="btn primary" id="up">Take the ${nm(v.top)}</button>`:''}`
-    :tossing?`<button class="btn primary" id="toss" ${sel!==null?'':'disabled'}>Throw This Card Away</button><button class="btn red" id="knock" ${after!==null&&after<=10?'':'disabled'}>${after===0?'Gin! End Hand':'Knock: End Hand'}</button>`
-    :`<button class="btn" disabled>Waiting for ${v.foe}</button>`}</div>${score}`;
+  ${score}`;
   bindOut();
   if(drawing){bind('#stock',()=>move({type:'draw',up:false}));bind('#up',()=>move({type:'draw',up:true}));}
-  bind('#hand button.card',b=>{if(!tossing){if(drawing)$('.banner').textContent='Take a card first, with one of the buttons below.';return;}const c=+b.dataset.c;if(c===v.banned){$('.banner').textContent='You just picked that up. Choose a different card.';return;}sel=c;drawTable();});
+  bind('#hand button.card',b=>{if(!tossing){if(drawing)$('.banner').textContent='Take a card first: tap the Deck or the face-up card.';return;}const c=+b.dataset.c;if(c===v.banned){$('.banner').textContent='You just picked that up. Choose a different card.';return;}sel=c;drawTable();});
   const toss=knock=>{if(sel===null)return;const c=sel;sel=null;move({type:'discard',card:c,knock});};
   bind('#toss',()=>toss(false));bind('#knock',()=>toss(true));
 }
