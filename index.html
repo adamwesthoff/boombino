@@ -86,6 +86,27 @@ button.card{cursor:pointer}
 .g-war{background:linear-gradient(130deg,#8a5a14,#5a3708)!important}.g-mah{background:linear-gradient(130deg,#12706e,#0a4645)!important}
 .g-solo{background:linear-gradient(130deg,#5b3a7e,#381f54)!important}
 .trophies{text-align:center;font-size:13px;color:#cfe3da;margin:4px 0}.trophies b{color:#ecbc4b}
+.wrap:has(#homepage){max-width:980px}
+.tagline{text-align:center;font:italic 16px Georgia,serif;color:#e7dfc4;margin:4px 0 6px}
+#homepage section{margin:0 0 14px}
+#homepage h3{font:800 18px Georgia,serif;color:#ecbc4b;margin:0 0 6px}#homepage h3 small{font:600 12px system-ui,sans-serif;color:#7fe0a8;margin-left:6px}
+.night h2.nm{margin:2px 0;font-size:28px;color:#fff}
+.night .potline{font-size:17px;margin-top:4px}.night .potline b{display:block;font:900 46px/1.05 system-ui,Segoe UI,sans-serif;color:#ecbc4b}
+.night .split{font-size:14px;color:#f3e3d0}.night .count{font-size:22px;color:#fff;margin:4px 0}
+.peek{background:none;border:0;color:#f3d28a;text-decoration:underline;font:inherit;font-size:12px;cursor:pointer;padding:4px}
+.how ol{list-style:none;counter-reset:s;display:grid;gap:6px}
+.how li{counter-increment:s;position:relative;background:#12271e;border-radius:12px;padding:7px 10px 7px 46px}
+.how li:before{content:counter(s);position:absolute;left:10px;top:50%;margin-top:-13px;width:26px;height:26px;border-radius:50%;background:#ecbc4b;color:#17241e;font-weight:900;text-align:center;line-height:26px}
+.how li b{display:block}.how li span{font-size:14px;color:#cfe3da}
+.sched .day{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font-size:14px;padding:8px 12px;margin-bottom:6px}
+.sched .day .d{width:62px;font-weight:800;color:#fff}.sched .day b{flex:1;font-size:17px}
+.sched .day .p{text-align:right;color:#ecbc4b;font-weight:900;font-size:19px}.sched .day small{display:block;font-size:11px;font-weight:500;color:#b9d2c6}
+.money th{font-size:12px;color:#b9d2c6;text-align:right;padding:0 10px}.money td+td{width:74px}.money td{padding:4px 8px}
+@media (min-width:860px){
+  .page{display:grid;grid-template-columns:1fr 1fr;grid-template-areas:"night sched" "how quick" "money quick" "money friends";gap:0 20px;align-items:start}
+  .night{grid-area:night;margin:0 0 14px!important}.sched{grid-area:sched}.how{grid-area:how}.quick{grid-area:quick}.money{grid-area:money}.friends{grid-area:friends}
+  .tagline{font-size:20px;margin-bottom:12px}
+}
 footer{text-align:center;color:#7d9a8d;font-size:11px;margin-top:6px}
 </style>
 </head>
@@ -115,10 +136,10 @@ const names=n=>shuffle([...POOL]).slice(0,n);
 const store={get(k){try{return +localStorage.getItem(k)||0}catch(e){return 0}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 let bank=(()=>{try{const v=localStorage.getItem('ktc');return v===null?1000:+v}catch(e){return 1000}})();
 function pay(d){bank+=d;store.set('ktc',bank);$('#bal').textContent=bank.toLocaleString();}
-const SAVE='ktcSave';
+const SAVE='boomSave2';
 function save(screen){
   if(!T)return;
-  const o={k:T.k,round:T.round,screen};
+  const o={k:T.k,round:T.round,screen,big:T.big,bonus:T.bonus};
   if(screen==='gin')o.G=G;
   if(screen==='war')o.W=W;
   if(screen==='mah')o.M=M;
@@ -130,7 +151,7 @@ const clearSave=()=>{try{localStorage.removeItem(SAVE)}catch(e){}};
 function resume(){
   let o=null;try{o=JSON.parse(localStorage.getItem(SAVE))}catch(e){}
   if(!o||!GAMES[o.k])return false;
-  token++;T={k:o.k,g:GAMES[o.k],round:o.round};pay(0);
+  token++;T={k:o.k,g:make(o.k,o.big,o.bonus||0),round:o.round,big:o.big,bonus:o.bonus};pay(0);
   if(o.screen==='intro')roundIntro();
   else if(o.screen==='gin'){G=o.G;if(G.step==='done')ginReveal(G.who);else{ginTable();if(G.step==='wait')later(ginAI,900);}}
   else if(o.screen==='war'){W=o.W;warTable();}
@@ -140,29 +161,45 @@ function resume(){
   return true;
 }
 
-/* ===== tournaments ===== */
+/* ===== tournaments =====
+   Quick games run any time: $5 a seat is $4 to prizes, 50c to the game night pot, 50c to the house.
+   Game nights run on a schedule: $10 a seat is $9 to prizes, $1 to the house, plus whatever quick games added. */
+const KNOCK64=['Round of 64','Round of 32','Round of 16','Quarterfinal','Semifinal','Final'];
+const KNOCK8=['Quarterfinal','Semifinal','Final'];
 const GAMES={
-  gin:{title:'Gin Rummy',how:'Take a card, throw one away. Make sets (same rank) or runs (same suit, in order). Knock when your unmatched cards total 10 or less.',field:64,buy:20,rule:'One hand per match. Lose and you are out.',
-    rounds:['Round of 64','Round of 32','Round of 16','Quarterfinal','Semifinal','Final'],
-    pays:[['1st',352],['2nd',220],['3rd-4th',110],['5th-8th',50],['9th-16th',20]]},
-  hearts:{title:'Hearts',how:'Follow the suit led if you can. Each heart is 1 point and the queen of spades is 13. You want the fewest points.',field:64,buy:20,rule:'Tables of 4. The two lowest scores move on.',
-    rounds:['64 players left','32 players left','16 players left','Semifinal','Final table'],
-    pays:[['1st',352],['2nd',220],['3rd',130],['4th',90],['5th-8th',50],['9th-16th',20]]},
-  spades:{title:'Spades (partners)',how:'Bid how many tricks you will take. Follow suit if you can. Spades beat other suits. Make your team\'s bid.',field:64,buy:20,rule:'You and a partner against another pair. Higher score moves on. Prizes shown are your half.',
-    rounds:['32 teams left','16 teams left','Quarterfinal','Semifinal','Final'],
-    pays:[['1st',220],['2nd',136],['3rd-4th',70],['5th-8th',20]]},
-  war:{title:'War',how:'Both flip a card and the higher one takes both. A tie means war: three cards down, then flip again.',field:64,buy:20,rule:'Ten battles a match. Most cards wins. Lose and you are out.',
-    rounds:['Round of 64','Round of 32','Round of 16','Quarterfinal','Semifinal','Final'],
-    pays:[['1st',352],['2nd',220],['3rd-4th',110],['5th-8th',50],['9th-16th',20]]},
-  mah:{title:'Mahjong (quick rules)',how:'Make four sets and one pair. A set is three of a kind, or three in a row in one suit. Tap a tile, then throw it.',field:64,buy:20,rule:'Tables of 4. The first to finish wins the table and moves on.',
-    rounds:['64 players left','16 players left','Final table'],
-    pays:[['1st',420],['2nd-4th',140],['5th-16th',26]]},
-  solo:{title:'Solitaire',how:'Stack cards downward, switching red and black. Send each suit home from ace to king.',field:100,buy:10,rule:'Everyone gets the same deal. Five minutes. Most cards home wins. In practice, the computer field gets tougher when you cash and easier when you miss.',
-    rounds:['One shared deal'],
-    pays:[['1st',210],['2nd',130],['3rd',90],['4th-10th',35],['11th-25th',15]]}
+  gin:{title:'Gin Rummy',night:'Gin Night',how:'Take a card, throw one away. Make sets (same rank) or runs (same suit, in order). Knock when your unmatched cards total 10 or less.',
+    quick:{field:8,buy:5,rule:'One hand per match. Three wins takes it.',rounds:KNOCK8,pays:[['1st',20],['2nd',12]]},
+    big:{field:64,buy:10,rule:'One hand per match. Lose and you are out.',rounds:KNOCK64,pays:[['1st',176],['2nd',110],['3rd-4th',55],['5th-8th',25],['9th-16th',10]]}},
+  hearts:{title:'Hearts',night:'Hearts Night',how:'Follow the suit led if you can. Each heart is 1 point and the queen of spades is 13. You want the fewest points.',
+    quick:{field:8,buy:5,rule:'Two tables of 4. The two lowest scores at each reach the final table.',rounds:['Opening table','Final table'],pays:[['1st',20],['2nd',12]]},
+    big:{field:64,buy:10,rule:'Tables of 4. The two lowest scores move on.',rounds:['64 players left','32 players left','16 players left','Semifinal','Final table'],pays:[['1st',176],['2nd',110],['3rd',65],['4th',45],['5th-8th',25],['9th-16th',10]]}},
+  spades:{title:'Spades',night:'Spades Night',how:'Bid how many tricks you will take. Follow suit if you can. Spades beat other suits. Make your team\'s bid.',
+    quick:{field:8,buy:5,rule:'Four teams of two. Win two matches. Prizes shown are your half.',rounds:['Semifinal','Final'],pays:[['1st',10],['2nd',6]]},
+    big:{field:64,buy:10,rule:'You and a partner against another pair. Prizes shown are your half.',rounds:['32 teams left','16 teams left','Quarterfinal','Semifinal','Final'],pays:[['1st',110],['2nd',68],['3rd-4th',35],['5th-8th',10]]}},
+  war:{title:'War',how:'Both flip a card and the higher one takes both. A tie means war: three cards down, then flip again.',
+    quick:{field:8,buy:0,rule:'Free to play, for bragging rights. Ten battles a match.',rounds:KNOCK8,pays:[]}},
+  mah:{title:'Mahjong',how:'Make four sets and one pair. A set is three of a kind, or three in a row in one suit. Tap a tile, then throw it.',
+    quick:{field:16,buy:5,rule:'Quick rules. Tables of 4. Win your table, then win the final.',rounds:['16 players left','Final table'],pays:[['1st',40],['2nd-4th',8]]}},
+  solo:{title:'Solitaire',night:'Solitaire Night',how:'Stack cards downward, switching red and black. Send each suit home from ace to king.',
+    quick:{field:8,buy:5,rule:'Everyone gets the same deal. Five minutes. Most cards home wins.',rounds:['One shared deal'],pays:[['1st',20],['2nd',12]]},
+    big:{field:100,buy:10,rule:'Everyone gets the same deal. Five minutes. Most cards home wins.',rounds:['One shared deal'],pays:[['1st',210],['2nd',130],['3rd',90],['4th-10th',35],['11th-25th',15]]}}
 };
-const potOf=g=>g.field*g.buy*9/10;
+// one tournament's settings; a game night's prizes all grow with the bonus from quick games
+function make(k,big,bonus=0){
+  const i=GAMES[k],v=big?i.big:i.quick,base=v.field*v.buy*(big?.9:.8);
+  const pays=v.pays.map(([l,a])=>[l,bonus?Math.floor(a*(base+bonus)/base):a]);
+  if(bonus){ // rounding leftovers go to first place so the whole pot is paid
+    const team=k==='spades'?2:1,paid=pays.reduce((s,[l,a])=>{const [x,y=x]=l.match(/\d+/g).map(Number);return s+(y-x+1)*a;},0)*team;
+    pays[0][1]+=Math.floor((base+bonus-paid)/team);
+  }
+  return {...v,title:big?i.night:i.title,how:i.how,big,bonus,pool:base+bonus,pays};
+}
+const prizeAt=(g,p)=>(g.pays.find(([l])=>{const [a,b=a]=l.match(/\d+/g).map(Number);return p>=a&&p<=b;})||[0,0])[1];
+const stash={get(k){try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return {}}},set(k,o){try{localStorage.setItem(k,JSON.stringify(o))}catch(e){}}};
+const bonusOf=k=>stash.get('boomBonus')[k]||0;
+const setBonus=(k,v)=>{const o=stash.get('boomBonus');o[k]=v;stash.set('boomBonus',o);};
 let T=null;
+
 /* ===== game nights: one shared time (Eastern) so everyone shows up together ===== */
 const NIGHTS=[{k:'hearts',day:1,hour:18,short:'Mon',name:'Hearts Night'},{k:'gin',day:2,hour:16,short:'Tue',name:'Gin Night'},
   {k:'spades',day:4,hour:17,short:'Thu',name:'Spades Night'},{k:'solo',day:5,hour:15,short:'Fri',name:'Solitaire Night'}];
@@ -181,19 +218,29 @@ function until(n){
 const nextNight=()=>NIGHTS.reduce((a,b)=>until(a).left<=until(b).left?a:b);
 const span=ms=>{const m=Math.ceil(ms/6e4),d=Math.floor(m/1440),h=Math.floor(m%1440/60);return d?`${d} day${d>1?'s':''} ${h} hr`:h?`${h} hr ${m%60} min`:`${m} min`;};
 let picked=null;
+const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const SHORT={gin:'Gin Rummy',hearts:'Hearts',spades:'Spades',war:'War',mah:'Mahjong',solo:'Solitaire'};
+const ART={gin:'\u2666',hearts:'\u2665',spades:'\u2660',war:'\u2694\uFE0E',mah:'\u4E2D',solo:'\u2663'};
+const money=n=>'$'+n.toLocaleString('en-US');
+const inNight=n=>stash.get('boomIn')[n.k]===until(n).at;
 function nightCard(){
-  const n=picked||nextNight(),{left}=until(n),on=left<=0;
+  const n=picked||nextNight(),{left}=until(n),open=left<=0,played=open&&inNight(n),g=make(n.k,true,bonusOf(n.k));
   const local=new Date(Date.now()+left+1000).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}).replace(':00','');
-  return `<div class="kicker">${on?'ON NOW':picked?'GAME NIGHT':'NEXT GAME NIGHT'}</div><div class="nm">${n.name}</div>
-  <div class="when">${['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][n.day]} at ${hourName(n.hour)} Eastern${on||local===hourName(n.hour)?'':` (${local} your time)`}</div>
-  <div class="count">${on?'Pull up a chair':'Starts in '+span(left)}</div>
-  <div class="actions"><button class="btn" id="remind">Remind me weekly</button><button class="btn gold" id="go">${on?'Join now':'Practice now'}</button></div>`;
+  return `<div class="kicker">${open?'ON NOW':picked?'GAME NIGHT':'NEXT GAME NIGHT'}</div><h2 class="nm">${n.name}</h2>
+  <div class="when">${DAYS[n.day]} at ${hourName(n.hour)} Eastern${open||local===hourName(n.hour)?'':` (${local} your time)`}</div>
+  <div class="potline">Prize pot <b>${money(g.pool)}</b></div>
+  <div class="split">1st place wins <b>${money(g.pays[0][1])}</b> · ${money(g.buy)} to enter</div>
+  <div class="split">${g.bonus?`Includes <b>${money(g.bonus)}</b> added by quick games`:'Quick games add to this pot'}</div>
+  <div class="count">${played?'You already played this one':open?'Pull up a chair':'Starts in '+span(left)}</div>
+  <div class="actions">${open&&!played?`<button class="btn gold" id="join">Join for ${money(g.buy)}</button>`:`<button class="btn" id="remind">Remind me weekly</button><button class="btn gold" id="grow">Grow this pot</button>`}</div>
+  ${open&&!played?'':'<button class="peek" id="preview">Testing? Preview this game night now</button>'}`;
 }
 function drawNight(){
   const box=$('#night');if(!box)return;
-  box.innerHTML=nightCard();
   const n=picked||nextNight();
-  bind('#go',()=>info(n.k));bind('#remind',()=>remind(n));
+  box.innerHTML=nightCard();
+  bind('#join',()=>info(n.k,true));bind('#preview',()=>info(n.k,true,true));
+  bind('#grow',()=>info(n.k,false));bind('#remind',()=>remind(n));
   all('.day').forEach(b=>b.classList.toggle('on',b.dataset.k===n.k));
 }
 setInterval(drawNight,30000);
@@ -214,38 +261,71 @@ function remind(n){
 }
 
 /* ===== trophies: kept only on this device ===== */
-const record=()=>{try{return JSON.parse(localStorage.getItem('boomRecord'))||{played:0,cashed:0,titles:{}}}catch(e){return {played:0,cashed:0,titles:{}}}};
-function note(k,prize){
+const record=()=>({played:0,cashed:0,titles:{},...stash.get('boomRecord')});
+function note(k,prize,champ){
   const r=record();r.played++;if(prize)r.cashed++;
-  if(prize===GAMES[k].pays[0][1])r.titles[k]=(r.titles[k]||0)+1;
-  try{localStorage.setItem('boomRecord',JSON.stringify(r))}catch(e){}
+  if(champ)r.titles[k]=(r.titles[k]||0)+1;
+  stash.set('boomRecord',r);
 }
 
-const ART={gin:'♦',hearts:'♥',spades:'♠',war:'⚔\uFE0E',mah:'中',solo:'♣'};
-const SHORT={gin:'Gin Rummy',hearts:'Hearts',spades:'Spades',war:'War',mah:'Mahjong',solo:'Solitaire'};
+/* ===== home page ===== */
+function gameTile(k){
+  const g=make(k,false),adds=g.field*g.buy/10,n=NIGHTS.find(x=>x.k===k),stars=record().titles[k];
+  return `<button class="game g-${k}" data-k="${k}"><b>${SHORT[k]}</b><strong>${g.buy?'Win '+money(g.pays[0][1]):'Free to play'}</strong>
+  <span class="sub">${g.buy?money(g.buy)+' · ':''}${g.field} players${stars?' · \u2605 '+stars:''}</span><span class="sub">${adds?`Adds ${money(adds)} to ${n?n.name:'the next game night'}`:'Just for bragging rights'}</span><i aria-hidden="true">${ART[k]}</i></button>`;
+}
 function lobby(){
   endFriend();token++;T=null;picked=null;clearSave();pay(0);
   const rec=record(),titles=Object.values(rec.titles).reduce((a,b)=>a+b,0);
-  app.innerHTML=`<div class="night" id="night"></div>
-  <div class="week">${NIGHTS.map(n=>`<button class="day" data-k="${n.k}"><b>${n.short}</b>${SHORT[n.k]}<br>${hourName(n.hour)}</button>`).join('')}</div>
-  <div class="pair"><button class="btn gold" id="friend">Play a friend and talk</button><button class="btn" id="invite">Invite a friend</button></div>
-  <div class="tiles2">${Object.entries(GAMES).map(([k,g])=>`<button class="game g-${k}" data-k="${k}"><b>${SHORT[k]}</b><strong>Win $${g.pays[0][1]}</strong><span class="sub">$${g.buy} to enter · ${g.field} players${rec.titles[k]?' · ★ '+rec.titles[k]:''}</span><i aria-hidden="true">${ART[k]}</i></button>`).join('')}</div>
+  app.innerHTML=`<div id="homepage">
+  <p class="tagline">Card night, every week. Play any time, and show up for the big pots.</p>
+  <div class="page">
+  <section class="night" id="night"></section>
+  <section class="how"><h3>How it works</h3><ol>
+    <li><b>Play a quick game any time</b><span>$5 a seat. Win up to $40.</span></li>
+    <li><b>The pot grows</b><span>50¢ from every seat goes to a game night.</span></li>
+    <li><b>Show up on game night</b><span>$10 a seat. Everyone plays for one big pot.</span></li></ol></section>
+  <section class="sched"><h3>This week's game nights</h3>${NIGHTS.map(n=>`<button class="day" data-k="${n.k}"><span class="d">${n.short}<small>${hourName(n.hour)} ET</small></span><b>${n.name}</b><span class="p">${money(make(n.k,true,bonusOf(n.k)).pool)}<small>pot</small></span></button>`).join('')}</section>
+  <section class="quick"><h3>Quick games <small>open now</small></h3><div class="tiles2">${Object.keys(GAMES).map(gameTile).join('')}</div></section>
+  <section class="friends"><h3>Play with people you know</h3><div class="pair"><button class="btn gold" id="friend">Play a friend and talk</button><button class="btn" id="invite">Invite a friend</button></div></section>
+  <section class="money"><h3>Where your money goes</h3><table><tr><th></th><th>Quick $5</th><th>Night $10</th></tr>
+    <tr><td>This game's prizes</td><td>$4</td><td>$9</td></tr><tr><td>Game night pot</td><td>50¢</td><td></td></tr><tr><td>Boombino</td><td>50¢</td><td>$1</td></tr></table>
+    <p class="small">In this prototype the other seats are computers, and the pot is saved on this phone only.</p></section>
+  </div>
   <div class="trophies">${rec.played?`Your record: <b>${rec.played}</b> played · <b>${rec.cashed}</b> prize${rec.cashed===1?'':'s'} · <b>${titles}</b> championship${titles===1?'':'s'}`:'Finish a tournament to start your trophy record.'}</div>`+
-   (bank<20?'<div class="actions"><button class="btn gold" id="refill">Low on play money. Top up to $1,000</button></div>':'');
+   (bank<10?'<div class="actions"><button class="btn gold" id="refill">Low on play money. Top up to $1,000</button></div>':'')+'</div>';
   drawNight();
-  bind('.day',b=>{picked=NIGHTS.find(n=>n.k===b.dataset.k);drawNight();});
-  bind('.game',e=>info(e.dataset.k));
+  bind('.day',b=>{picked=NIGHTS.find(n=>n.k===b.dataset.k);drawNight();$('#night').scrollIntoView({block:'nearest'});});
+  bind('.game',e=>info(e.dataset.k,false));
   bind('#friend',friendStart);bind('#invite',inviteScreen);
   bind('#refill',()=>{pay(1000-bank);lobby();});
+  scrollTo(0,0);
 }
-function info(k){
-  const g=GAMES[k];
-  app.innerHTML=`<h2>${g.title}</h2><p class="center">${g.rule}</p><p class="center small"><b>How to play:</b> ${g.how}</p>
-  <p class="center"><b>${g.field} players × $${g.buy} = $${(g.field*g.buy).toLocaleString()}</b><br><span class="small">Prize pool $${potOf(g).toLocaleString()} · house keeps $${g.field*g.buy/10}</span></p>
-  <table>${g.pays.map(p=>`<tr><td>${p[0]}</td><td>$${p[1]}</td></tr>`).join('')}</table>
-  <div class="actions"><button class="btn" id="back">Back</button><button class="btn gold" id="enter" ${bank<g.buy?'disabled':''}>Pay $${g.buy} and enter</button></div>`;
+function info(k,big=false,preview=false){
+  token++;
+  const g=make(k,big,big?bonusOf(k):0),total=g.field*g.buy;
+  const split=!g.buy?'No entry fee and no money prize.':big
+    ?`${money(total*.9)} from entries${g.bonus?` + ${money(g.bonus)} from quick games`:''} in prizes · Boombino keeps ${money(total*.1)}`
+    :`${money(total*.8)} in prizes · ${money(total*.1)} to the game night pot · Boombino keeps ${money(total*.1)}`;
+  app.innerHTML=`<h2>${g.title}</h2>${preview?'<div class="banner">Preview. This night is not open yet.</div>':''}<p class="center">${g.rule}</p><p class="center small"><b>How to play:</b> ${g.how}</p>
+  <p class="center"><b>${g.field} players${g.buy?` × ${money(g.buy)} = ${money(total)}`:''}</b><br><span class="small">${split}</span></p>
+  <table>${g.pays.map(p=>`<tr><td>${p[0]}</td><td>${money(p[1])}</td></tr>`).join('')}</table>
+  <div class="actions"><button class="btn" id="back">Back</button><button class="btn gold" id="enter" ${bank<g.buy?'disabled':''}>${g.buy?`Pay ${money(g.buy)} and enter`:'Play free'}</button></div>`;
   bind('#back',lobby);
-  bind('#enter',()=>{if(bank<g.buy)return;pay(-g.buy);T={k,g,round:0};if(k==='solo')solStart();else roundIntro();});
+  bind('#enter',()=>enterGame(k,big,preview));
+  scrollTo(0,0);
+}
+function enterGame(k,big,preview){
+  const bonus=big?bonusOf(k):0,g=make(k,big,bonus),n=NIGHTS.find(x=>x.k===k);
+  if(bank<g.buy)return;
+  if(big&&!preview){
+    if(until(n).left>0||inNight(n))return lobby();
+    const o=stash.get('boomIn');o[k]=until(n).at;stash.set('boomIn',o);
+    setBonus(k,0);
+  }
+  if(!big&&g.buy){const to=n?k:nextNight().k;setBonus(to,bonusOf(to)+g.field*g.buy/10);}
+  pay(-g.buy);T={k,g,round:0,big,bonus};
+  if(k==='solo')solStart();else roundIntro();
 }
 const strip=()=>`<div class="strip"><span><b>${T.g.title}</b> · ${T.g.rounds[T.round]}</span><button class="link" id="leave">${Date.now()-armed<4000?'Tap again to forfeit':'Leave'}</button></div>`;
 let armed=0;
@@ -253,18 +333,25 @@ function bindLeave(){bind('#leave',e=>{if(Date.now()-armed<4000){armed=0;lobby()
 function roundIntro(){
   token++;save('intro');
   const g=T.g;
-  app.innerHTML=`${strip()}<h2>${g.rounds[T.round]}</h2><p class="center">Round ${T.round+1} of ${g.rounds.length}</p>
+  app.innerHTML=`${strip()}<h2>${g.rounds[T.round]}</h2><p class="center">Round ${T.round+1} of ${g.rounds.length} · prize pot ${money(g.pool)}</p>
   <table>${g.rounds.map((r,i)=>`<tr class="${i===T.round?'me':''}"><td>${r}</td><td>${i<T.round?'won':i===T.round?'you are here':''}</td></tr>`).join('')}</table>
   <div class="actions"><button class="btn gold" id="next">Deal my hand</button></div>`;
   bindLeave();
   bind('#next',()=>({gin:ginStart,war:warStart,mah:mahStart,hearts:trickStart,spades:trickStart})[T.k]());
 }
 function finish(prize,headline,detail=''){
-  if(T)note(T.k,prize);clearSave();T=null;if(prize)pay(prize);
-  app.innerHTML=`<h2>${headline}</h2><p class="center"><b>${prize?`You win $${prize}`:'No prize this time'}</b></p>${detail}<div class="actions"><button class="btn gold" id="next">Back to the lobby</button></div>`;
+  const champ=!!T&&(headline.includes('won the tournament')||(prize>0&&prize===T.g.pays[0]?.[1])),free=!!T&&!T.g.buy;
+  if(T)note(T.k,prize,champ);clearSave();T=null;if(prize)pay(prize);
+  app.innerHTML=`<h2>${headline}</h2><p class="center"><b>${prize?`You win ${money(prize)}`:free?(champ?'Champion. Bragging rights are yours.':'Good game. It was free, so nothing lost.'):'No prize this time'}</b></p>${detail}<div class="actions"><button class="btn gold" id="next">Back to the lobby</button></div>`;
   bind('#next',lobby);
 }
 function advance(){T.round++;roundIntro();}
+// knockout games: win and move on, or take the prize for where you landed
+function knockout(won){
+  const r=T.round,last=r===T.g.rounds.length-1,left=T.g.field>>r;
+  if(won)return last?finish(prizeAt(T.g,1),'You won the tournament!'):advance();
+  finish(prizeAt(T.g,left),last?'You finished 2nd':`Out: ${ord(left/2+1)} to ${ord(left)}`);
+}
 
 /* ===== gin rummy ===== */
 const val=c=>Math.min(10,R(c)+1),total=a=>a.reduce((s,c)=>s+val(c),0),pt=n=>n+(n===1?' point':' points');
@@ -371,9 +458,7 @@ function ginReveal(who){
   bindLeave();
   bind('#next',()=>{
     if(tie)return ginStart();
-    const r=T.round,left=64>>r;
-    if(won)return r===5?finish(352,'You won the tournament!'):advance();
-    finish(r===5?220:r===4?110:r===3?50:r===2?20:0,r===5?'You finished 2nd':`Out: ${ord(left/2+1)} to ${ord(left)}`);
+    knockout(won);
   });
 }
 
@@ -414,9 +499,7 @@ function warTable(){
 function warNext(){
   if(!W.done)return warFlip();
   if(W.won[0]===W.won[1])return warStart();
-  const r=T.round,left=64>>r;
-  if(W.won[0]>W.won[1])return r===5?finish(352,'You won the tournament!'):advance();
-  finish(r===5?220:r===4?110:r===3?50:r===2?20:0,r===5?'You finished 2nd':`Out: ${ord(left/2+1)} to ${ord(left)}`);
+  knockout(W.won[0]>W.won[1]);
 }
 
 /* ===== mahjong: quick rules, 108 tiles, four sets and a pair ===== */
@@ -550,9 +633,9 @@ function mahTable(){
 }
 function mahNext(){
   if(M.winner<0)return mahStart();
-  const r=T.round;
-  if(M.winner===0)return r===2?finish(420,'You won the tournament!'):advance();
-  finish(r===2?140:r===1?26:0,r===2?'You finished 2nd to 4th':r===1?'Out: 5th to 16th':'Out: 17th to 64th');
+  const r=T.round,last=r===T.g.rounds.length-1,left=T.g.field/4**r;
+  if(M.winner===0)return last?finish(prizeAt(T.g,1),'You won the tournament!'):advance();
+  finish(prizeAt(T.g,last?4:left),last?'You finished 2nd to 4th':`Out: ${ord(left/4+1)} to ${ord(left)}`);
 }
 
 /* ===== hearts and spades ===== */
@@ -734,12 +817,14 @@ function showScore(){
     const r=T.round;
     if(again)return newDeal();
     if(H.kind==='spades'){
-      if(won)return last?finish(220,'Your team won the tournament!'):advance();
-      return finish(r===4?136:r===3?70:r===2?20:0,r===4?'Your team finished 2nd':r===3?'Out in the semifinal':r===2?'Out in the quarterfinal':'Out of the tournament');
+      if(won)return last?finish(prizeAt(T.g,1),'Your team won the tournament!'):advance();
+      const teams=(T.g.field/2)>>r;
+      return finish(prizeAt(T.g,teams),last?'Your team finished 2nd':`Out: ${ord(teams/2+1)} to ${ord(teams)} team`);
     }
-    if(last)return finish([352,220,130,90][place-1],place===1?'You won the tournament!':`You finished ${ord(place)}`);
+    if(last)return finish(prizeAt(T.g,place),place===1?'You won the tournament!':`You finished ${ord(place)}`);
     if(won)return advance();
-    finish(r===3?50:r===2?20:0,r===3?'Out: 5th to 8th':r===2?'Out: 9th to 16th':'Out of the tournament');
+    const left=T.g.field>>r;
+    finish(prizeAt(T.g,left),`Out: ${ord(left/2+1)} to ${ord(left)}`);
   });
 }
 
@@ -831,13 +916,13 @@ function solDraw(){
 function solEnd(){
   if(Z.over)return;Z.over=true;
   const time=secs(),cards=home(Z),score=cards*10+(cards===52?LIMIT-time:0);
-  const field=names(24),bots=Array.from({length:99},(_,i)=>({...fieldRun(Z.deck,fieldLevel()),name:`${field[i%24]} ${Math.floor(i/24)+1}`}));
+  const size=T.g.field,field=names(24),bots=Array.from({length:size-1},(_,i)=>({...fieldRun(Z.deck,fieldLevel()),name:`${field[i%24]} ${Math.floor(i/24)+1}`}));
   const list=[...bots,{score,cards,time,name:'You',me:true}].sort((a,b)=>b.score-a.score||a.time-b.time||(a.me?1:b.me?-1:0));
   const place=list.findIndex(x=>x.me)+1;
-  const prize=place===1?210:place===2?130:place===3?90:place<=10?35:place<=25?15:0;
+  const prize=prizeAt(T.g,place);
   store.set('ktcField',Math.max(1,Math.min(30,fieldLevel()+(prize?3:-1))));
   const shown=list.slice(0,5).map((x,i)=>[x,i+1]);if(place>5)shown.push([list[place-1],place]);
-  finish(prize,`You placed ${ord(place)} of 100`,`<table>${shown.map(([x,n])=>`<tr class="${x.me?'me':''}"><td>${n}. ${x.name}</td><td>${x.cards} cards</td></tr>`).join('')}</table><p class="center small">Ties go to the faster time.</p>`);
+  finish(prize,`You placed ${ord(place)} of ${size}`,`<table>${shown.map(([x,n])=>`<tr class="${x.me?'me':''}"><td>${n}. ${x.name}</td><td>${x.cards} cards</td></tr>`).join('')}</table><p class="center small">Ties go to the faster time.</p>`);
 }
 /* ===== invite a friend, and a private gin table for two ===== */
 // The person who makes the table deals and checks every move; the friend's phone connects straight to it.
