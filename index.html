@@ -91,9 +91,9 @@ footer{text-align:center;color:#7d9a8d;font-size:11px;margin-top:6px}
 </head>
 <body>
 <div class="wrap">
-<header><h1>THE BOOMBINO</h1><div class="pill"><span id="bal"></span> chips</div></header>
+<header><h1>THE BOOMBINO</h1><div class="pill">$<span id="bal"></span> <small>play money</small></div></header>
 <main id="app"></main>
-<footer>Prototype. Play chips only, no cash value. Tournament opponents are computers.</footer>
+<footer>Prototype. Play money only, not real cash. Tournament opponents are computers.</footer>
 </div>
 <script>
 'use strict';
@@ -229,9 +229,9 @@ function lobby(){
   app.innerHTML=`<div class="night" id="night"></div>
   <div class="week">${NIGHTS.map(n=>`<button class="day" data-k="${n.k}"><b>${n.short}</b>${SHORT[n.k]}<br>${hourName(n.hour)}</button>`).join('')}</div>
   <div class="pair"><button class="btn gold" id="friend">Play a friend and talk</button><button class="btn" id="invite">Invite a friend</button></div>
-  <div class="tiles2">${Object.entries(GAMES).map(([k,g])=>`<button class="game g-${k}" data-k="${k}"><b>${SHORT[k]}</b><strong>Win ${g.pays[0][1]}</strong><span class="sub">${g.buy} to enter · ${g.field} players${rec.titles[k]?' · ★ '+rec.titles[k]:''}</span><i aria-hidden="true">${ART[k]}</i></button>`).join('')}</div>
+  <div class="tiles2">${Object.entries(GAMES).map(([k,g])=>`<button class="game g-${k}" data-k="${k}"><b>${SHORT[k]}</b><strong>Win $${g.pays[0][1]}</strong><span class="sub">$${g.buy} to enter · ${g.field} players${rec.titles[k]?' · ★ '+rec.titles[k]:''}</span><i aria-hidden="true">${ART[k]}</i></button>`).join('')}</div>
   <div class="trophies">${rec.played?`Your record: <b>${rec.played}</b> played · <b>${rec.cashed}</b> prize${rec.cashed===1?'':'s'} · <b>${titles}</b> championship${titles===1?'':'s'}`:'Finish a tournament to start your trophy record.'}</div>`+
-   (bank<20?'<div class="actions"><button class="btn gold" id="refill">Low on chips. Top up to 1,000</button></div>':'');
+   (bank<20?'<div class="actions"><button class="btn gold" id="refill">Low on play money. Top up to $1,000</button></div>':'');
   drawNight();
   bind('.day',b=>{picked=NIGHTS.find(n=>n.k===b.dataset.k);drawNight();});
   bind('.game',e=>info(e.dataset.k));
@@ -241,9 +241,9 @@ function lobby(){
 function info(k){
   const g=GAMES[k];
   app.innerHTML=`<h2>${g.title}</h2><p class="center">${g.rule}</p><p class="center small"><b>How to play:</b> ${g.how}</p>
-  <p class="center"><b>${g.field} players × ${g.buy} = ${(g.field*g.buy).toLocaleString()} chips</b><br><span class="small">Prize pool ${potOf(g).toLocaleString()} · house keeps ${g.field*g.buy/10}</span></p>
-  <table>${g.pays.map(p=>`<tr><td>${p[0]}</td><td>${p[1]} chips</td></tr>`).join('')}</table>
-  <div class="actions"><button class="btn" id="back">Back</button><button class="btn gold" id="enter" ${bank<g.buy?'disabled':''}>Pay ${g.buy} and enter</button></div>`;
+  <p class="center"><b>${g.field} players × $${g.buy} = $${(g.field*g.buy).toLocaleString()}</b><br><span class="small">Prize pool $${potOf(g).toLocaleString()} · house keeps $${g.field*g.buy/10}</span></p>
+  <table>${g.pays.map(p=>`<tr><td>${p[0]}</td><td>$${p[1]}</td></tr>`).join('')}</table>
+  <div class="actions"><button class="btn" id="back">Back</button><button class="btn gold" id="enter" ${bank<g.buy?'disabled':''}>Pay $${g.buy} and enter</button></div>`;
   bind('#back',lobby);
   bind('#enter',()=>{if(bank<g.buy)return;pay(-g.buy);T={k,g,round:0};if(k==='solo')solStart();else roundIntro();});
 }
@@ -261,7 +261,7 @@ function roundIntro(){
 }
 function finish(prize,headline,detail=''){
   if(T)note(T.k,prize);clearSave();T=null;if(prize)pay(prize);
-  app.innerHTML=`<h2>${headline}</h2><p class="center"><b>${prize?`You win ${prize} chips`:'No prize this time'}</b></p>${detail}<div class="actions"><button class="btn gold" id="next">Back to the lobby</button></div>`;
+  app.innerHTML=`<h2>${headline}</h2><p class="center"><b>${prize?`You win $${prize}`:'No prize this time'}</b></p>${detail}<div class="actions"><button class="btn gold" id="next">Back to the lobby</button></div>`;
   bind('#next',lobby);
 }
 function advance(){T.round++;roundIntro();}
@@ -865,14 +865,14 @@ function inviteScreen(){
 const privacy='<p class="center small">Your two phones connect through a free service called PeerJS. Your friend\'s device may be able to see your internet address, so only play with people you know. Your mic stays off unless you turn it on, and the app does not record it.</p>';
 function friendStart(){
   token++;
-  app.innerHTML=`<h2>Play a friend</h2><p class="center">A private gin rummy table for two. No chips at stake.</p>
+  app.innerHTML=`<h2>Play a friend</h2><p class="center">A private gin rummy table for two. No money at stake.</p>
   <input class="name" id="name" maxlength="12" placeholder="Your first name" aria-label="Your first name" value="${cleanName(myName())}">
   <div class="actions"><button class="btn" id="back">Back</button><button class="btn gold" id="make">Make a table</button></div>${privacy}`;
   bind('#back',lobby);bind('#make',()=>hostTable(readName()));
 }
 function joinScreen(code){
   token++;pay(0);
-  app.innerHTML=`<h2>You're invited</h2><p class="center">A friend wants to play gin rummy with you. No chips at stake.</p>
+  app.innerHTML=`<h2>You're invited</h2><p class="center">A friend wants to play gin rummy with you. No money at stake.</p>
   <input class="name" id="name" maxlength="12" placeholder="Your first name" aria-label="Your first name" value="${cleanName(myName())}">
   <div class="actions"><button class="btn" id="back">Not now</button><button class="btn gold" id="join">Join the table</button></div>${privacy}`;
   bind('#back',leaveFriend);bind('#join',()=>joinTable(code,readName()));
