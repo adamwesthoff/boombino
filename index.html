@@ -179,6 +179,17 @@ input.name{margin:10px auto}
 .row.many .card{width:min(56px,calc((100vw - 70px)/7));height:74px;font-size:26px}.row.many .card span{font-size:30px}.row.many{row-gap:8px;min-height:0}
 .under.wrapit{flex-wrap:wrap}.under.wrapit .btn{flex:1 1 30%;padding:6px}
 .score{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0;font-size:22px;text-align:left}.score input{width:96px;font:700 26px var(--serif);text-align:center;min-height:54px;border:2px solid var(--ink);border-radius:4px;background:var(--sheet);color:var(--ink)}
+.question{font-size:26px;font-weight:700;text-align:center;line-height:1.35;margin:8px 0;padding:14px 10px}
+.answers{display:flex;flex-direction:column;gap:10px;margin:12px 0}
+.answer{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;min-height:64px;padding:8px 12px;font:700 23px/1.3 var(--serif);background:var(--sheet);color:var(--ink);border:2px solid var(--ink);border-radius:4px;cursor:pointer}
+.answer em{font-size:20px;font-weight:400}
+.answer.picked{background:#fff1bd;outline:4px solid #e0ab33}.answer.right{background:var(--green);border-color:var(--green);color:#fdfaf1}.answer.wrong{border-color:var(--red);color:var(--red);outline:3px solid var(--red)}
+.answer:disabled{cursor:default}
+.choiceslist{font-size:24px;margin:10px 0 10px 40px}.choiceslist li{padding:6px 8px}.choiceslist li.right{background:var(--green);color:#fdfaf1;font-weight:700;border-radius:4px}
+.sol{grid-template-columns:repeat(7,min(72px,calc((100vw - 70px)/7)))}
+.sol button.card{cursor:pointer}.sol .card.empty{font-size:30px}
+.col .card,.col .card span{font-size:32px;line-height:1.1}.col .card{justify-content:center;gap:0}
+@media (max-width:520px){.col .card,.col .card span{font-size:23px}.col .card{letter-spacing:-1px}}
 </style>
 </head>
 <body>
@@ -257,7 +268,7 @@ function viewFor(F,s){
     result:r?{mine:r.h[s],theirs:r.h[1-s],won:r.winner===s,tie:r.winner<0,iKnocked:r.knocker===s,deckOut:r.knocker<0,gin:r.gin}:null};
 }
 /* ===== game night prototype: gin, hearts and euchre on one device, computer opponents ===== */
-const SAVE='boomNights';
+const SAVE='boomNights',HSAVE='boomHost';
 const POOL=['Rosa','Lou','Walt','Bev','Dottie','Gus','Marge','Earl','Peg','Ray','Lorraine','Stan','Vi','June','Norm','Trudy'];
 const COUNTS=[6,7,8,12];
 const cleanName=s=>String(s||'').replace(/[^\p{L}\p{N} '.-]/gu,'').trim().slice(0,12);
@@ -495,11 +506,300 @@ const NIGHTS={
     how:['Before most hands, choose 3 cards to pass to another player.','Follow the suit that was led if you can. Tap a card, then tap Play This Card.','Each heart is 1 point and the queen of spades is 13. You want the fewest points.','Take all 26 points and everyone else gets them instead.']},
   euchre:{name:'Euchre Night',game:euchre,rounds:[2,5],hands:[2,4],blurb:'Four to a table, two teams. New partner each round.',
     scoring:'1 point for taking 3 or 4 tricks, 2 for all five, 4 for all five alone. Stopping the other team earns 2.',
-    how:['Your partner sits across from you. Only 9 through Ace are used.','One suit is trump. Its Jack is highest, then the other Jack of the same color.','Follow the suit that was led if you can. Tap a card, then tap Play This Card.','The team that picks trump must take 3 of the 5 tricks.']}
+    how:['Your partner sits across from you. Only 9 through Ace are used.','One suit is trump. Its Jack is highest, then the other Jack of the same color.','Follow the suit that was led if you can. Tap a card, then tap Play This Card.','The team that picks trump must take 3 of the 5 tricks.']},
+  trivia:{name:'Trivia Night',solo:true,unit:'right',rounds:[2,4],hands:[5,10],blurb:'Same questions for everyone. No timer.',
+    scoring:'1 point for each right answer.',
+    how:['Read the question.','Tap the answer you think is right. You can change it.','Tap That Is My Answer.']},
+  solitaire:{name:'Solitaire Night',solo:true,unit:'cards',rounds:[2,4],hands:[1,1],blurb:'Everyone plays the same cards. No timer.',
+    scoring:'1 point for each card you send home. If it is level, fewer moves wins.',
+    how:['Build each suit up from Ace to King in the four spaces at the top.','Below, stack cards downward, red on black. Only a King goes in an empty space.','Tap a card to move it. Tap the deck for a new card.','Undo takes back one move, unless it turned over a hidden card.','When you are stuck, tap I Am Finished.']}
 };
+
+/* ===================== trivia ===================== */
+// each line: question | right answer | three wrong answers
+const BANK={
+'History':[
+'Which president resigned from office in 1974?|Richard Nixon|Gerald Ford|Lyndon Johnson|Jimmy Carter',
+'In what year did astronauts first walk on the Moon?|1969|1965|1971|1959',
+'Who was the first person to walk on the Moon?|Neil Armstrong|Buzz Aldrin|John Glenn|Alan Shepard',
+'Which famous wall came down in 1989?|The Berlin Wall|The Great Wall of China|Hadrian\'s Wall|The Western Wall',
+'Which two states joined the United States in 1959?|Alaska and Hawaii|Arizona and New Mexico|Oklahoma and Utah|Alaska and Arizona',
+'Who gave the \u201cI Have a Dream\u201d speech in 1963?|Martin Luther King Jr.|John F. Kennedy|Malcolm X|Thurgood Marshall',
+'Who was the first woman to fly solo across the Atlantic?|Amelia Earhart|Bessie Coleman|Sally Ride|Harriet Quimby',
+'Which ship carried the Pilgrims to America in 1620?|The Mayflower|The Santa Maria|The Beagle|The Endeavour',
+'Who was president for most of World War II?|Franklin Roosevelt|Harry Truman|Dwight Eisenhower|Herbert Hoover',
+'Which country gave the United States the Statue of Liberty?|France|England|Italy|Spain',
+'Who was the first American in space?|Alan Shepard|John Glenn|Neil Armstrong|Gus Grissom',
+'Who was the youngest person ever elected president?|John F. Kennedy|Theodore Roosevelt|Bill Clinton|Barack Obama'],
+'Music':[
+'Who was known as the King of Rock and Roll?|Elvis Presley|Chuck Berry|Buddy Holly|Little Richard',
+'Which band had John, Paul, George and Ringo?|The Beatles|The Rolling Stones|The Beach Boys|The Kinks',
+'Who had a famous hit with the song \u201cCrazy\u201d in 1961?|Patsy Cline|Loretta Lynn|Tammy Wynette|Brenda Lee',
+'Which singer was nicknamed Ol\' Blue Eyes?|Frank Sinatra|Dean Martin|Tony Bennett|Perry Como',
+'Whose recording of \u201cWhite Christmas\u201d is one of the best-selling singles ever?|Bing Crosby|Perry Como|Nat King Cole|Andy Williams',
+'How many keys does a standard piano have?|88|76|66|100',
+'Who was known as the Queen of Soul?|Aretha Franklin|Diana Ross|Etta James|Gladys Knight',
+'Which composer kept writing music after losing his hearing?|Beethoven|Mozart|Bach|Chopin',
+'Who sang \u201cWhat a Wonderful World\u201d in 1967?|Louis Armstrong|Nat King Cole|Sam Cooke|Ray Charles',
+'Who had a big hit with \u201cMack the Knife\u201d in 1959?|Bobby Darin|Frankie Avalon|Paul Anka|Ricky Nelson',
+'How many strings does a violin have?|Four|Five|Six|Eight',
+'Who sang \u201cQue Sera, Sera\u201d in a 1956 movie?|Doris Day|Rosemary Clooney|Patti Page|Peggy Lee'],
+'Movies and TV':[
+'In the movie The Wizard of Oz, what color are Dorothy\'s slippers?|Ruby red|Silver|Gold|Emerald green',
+'Who played Scarlett O\'Hara in Gone with the Wind?|Vivien Leigh|Olivia de Havilland|Bette Davis|Katharine Hepburn',
+'On I Love Lucy, what was the name of Lucy\'s husband?|Ricky|Fred|Larry|George',
+'Who hosted The Tonight Show for about 30 years, until 1992?|Johnny Carson|Jack Paar|Steve Allen|Jay Leno',
+'In which movie does Gene Kelly dance with an umbrella?|Singin\' in the Rain|An American in Paris|Top Hat|Brigadoon',
+'Who played Rick in Casablanca?|Humphrey Bogart|Cary Grant|Clark Gable|James Stewart',
+'What was the name of the sheriff\'s son on The Andy Griffith Show?|Opie|Barney|Gomer|Wally',
+'Who played George Bailey in It\'s a Wonderful Life?|James Stewart|Henry Fonda|Gary Cooper|Gregory Peck',
+'Which TV western followed the Cartwright family?|Bonanza|Gunsmoke|Rawhide|The Big Valley',
+'Who played Holly Golightly in Breakfast at Tiffany\'s?|Audrey Hepburn|Grace Kelly|Doris Day|Marilyn Monroe',
+'Which news anchor signed off with \u201cAnd that\'s the way it is\u201d?|Walter Cronkite|Edward R. Murrow|Chet Huntley|David Brinkley',
+'In The Sound of Music, what is the family\'s name?|Von Trapp|Von Braun|Banks|Darling'],
+'Geography':[
+'What is the capital of Australia?|Canberra|Sydney|Melbourne|Perth',
+'Which is the largest ocean?|Pacific|Atlantic|Indian|Arctic',
+'Which state has the most people?|California|Texas|New York|Florida',
+'What is the capital of Canada?|Ottawa|Toronto|Montreal|Vancouver',
+'Which river flows through London?|The Thames|The Seine|The Danube|The Rhine',
+'Which is the largest state by area?|Alaska|Texas|California|Montana',
+'In which country are the pyramids of Giza?|Egypt|Mexico|Peru|Greece',
+'Which is the smallest state by area?|Rhode Island|Delaware|Connecticut|Vermont',
+'In which state is the Grand Canyon?|Arizona|Utah|Nevada|Colorado',
+'Which country is shaped like a boot?|Italy|Spain|Greece|Portugal',
+'How many Great Lakes are there?|Five|Four|Six|Seven',
+'Which city is called the Windy City?|Chicago|Boston|San Francisco|Buffalo'],
+'Science and Nature':[
+'Which planet is called the Red Planet?|Mars|Venus|Jupiter|Mercury',
+'Which gas do plants take in from the air?|Carbon dioxide|Oxygen|Nitrogen|Helium',
+'About how many bones does an adult human have?|206|106|306|406',
+'Who developed the polio vaccine that was announced as safe in 1955?|Jonas Salk|Louis Pasteur|Alexander Fleming|Marie Curie',
+'At what Fahrenheit temperature does water freeze?|32 degrees|0 degrees|100 degrees|212 degrees',
+'Which is the largest planet?|Jupiter|Saturn|Neptune|Earth',
+'Which living bird lays the largest egg?|Ostrich|Eagle|Swan|Penguin',
+'What is the largest animal on Earth?|Blue whale|African elephant|Giraffe|Whale shark',
+'Who discovered penicillin?|Alexander Fleming|Jonas Salk|Joseph Lister|Louis Pasteur',
+'What do caterpillars turn into?|Butterflies or moths|Beetles|Dragonflies|Bees',
+'Which metal is liquid at room temperature?|Mercury|Lead|Tin|Silver',
+'How many legs does a spider have?|Eight|Six|Ten|Twelve'],
+'Words and Sayings':[
+'Finish the saying: \u201cA penny saved is...\u201d|a penny earned|a penny doubled|money well spent|a dollar later',
+'Finish the saying: \u201cThe early bird...\u201d|catches the worm|gets the seed|sings first|beats the cat',
+'Finish the saying: \u201cDon\'t count your chickens...\u201d|before they hatch|after dark|in the rain|until Sunday',
+'Finish the saying: \u201cA stitch in time...\u201d|saves nine|is never wasted|mends all|saves thread',
+'Which word means the opposite of generous?|Stingy|Humble|Lavish|Kind',
+'Which spelling is correct?|Necessary|Neccessary|Necesary|Neccesary',
+'What do you call a word that reads the same backward and forward?|A palindrome|A synonym|An acronym|An anagram',
+'Finish the saying: \u201cToo many cooks...\u201d|spoil the broth|make a feast|burn the bread|crowd the stove',
+'What is a group of geese on the ground called?|A gaggle|A pride|A school|A pack',
+'Finish the saying: \u201cWhere there\'s smoke...\u201d|there\'s fire|there\'s a cook|it\'s windy|there\'s a chimney',
+'What does RSVP on an invitation ask you to do?|Send a reply|Bring a gift|Dress formally|Arrive early',
+'Finish the saying: \u201cBirds of a feather...\u201d|flock together|fly alone|sing alike|nest in spring'],
+'Food':[
+'What is the main ingredient in guacamole?|Avocado|Peas|Cucumber|Lime',
+'Which country is best known as the home of sushi?|Japan|China|Thailand|Korea',
+'What are raisins before they are dried?|Grapes|Plums|Dates|Cherries',
+'Which fruit is dried to make a prune?|Plum|Fig|Date|Apricot',
+'What makes bread dough rise?|Yeast|Salt|Sugar|Butter',
+'How many teaspoons are in a tablespoon?|Three|Two|Four|Six',
+'What is the main ingredient in sauerkraut?|Cabbage|Turnip|Lettuce|Celery',
+'Which country is known for the rice dish paella?|Spain|Italy|Mexico|France',
+'Which nut is used to make marzipan?|Almond|Walnut|Pecan|Cashew',
+'Which salad is made with apples, celery and walnuts?|Waldorf salad|Caesar salad|Cobb salad|Greek salad',
+'Which spice comes from a crocus flower?|Saffron|Paprika|Turmeric|Cinnamon',
+'How many cups are in a quart?|Four|Two|Six|Eight'],
+'Sports':[
+'How many players does a baseball team have in the field?|Nine|Seven|Ten|Eleven',
+'Which boxer was known as The Greatest?|Muhammad Ali|Joe Frazier|Joe Louis|Rocky Marciano',
+'Who broke Babe Ruth\'s career home run record in 1974?|Hank Aaron|Willie Mays|Mickey Mantle|Roger Maris',
+'In golf, what is one stroke under par called?|A birdie|An eagle|A bogey|An ace',
+'Which horse won the Triple Crown in 1973?|Secretariat|Seabiscuit|Man o\' War|Citation',
+'How many holes are in a full round of golf?|18|9|12|24',
+'In which sport do you score strikes and spares?|Bowling|Tennis|Cricket|Darts',
+'In tennis, what does \u201clove\u201d mean?|Zero|A tie|A win|A serve',
+'Who broke Major League Baseball\'s color barrier in 1947?|Jackie Robinson|Satchel Paige|Roy Campanella|Willie Mays',
+'How often are the Summer Olympics usually held?|Every four years|Every two years|Every three years|Every five years',
+'How many points is a football touchdown worth?|Six|Seven|Three|Five',
+'Which animals race in the Kentucky Derby?|Horses|Greyhounds|Camels|Mules']
+};
+const pickCats=n=>shuffle(Object.keys(BANK)).slice(0,n);
+// same questions for everyone; skip ones already asked on this device when we can
+function newQuiz(cat,count){
+  const asked=disk.get('boomAsked')||[];let pool=BANK[cat].filter(l=>!asked.includes(l.split('|')[0]));
+  if(pool.length<count)pool=BANK[cat];
+  const lines=shuffle([...pool]).slice(0,count);
+  disk.set('boomAsked',[...asked,...lines.map(l=>l.split('|')[0])].slice(-70));
+  return {cat,i:0,pick:null,locked:false,right:0,qs:lines.map(l=>{const [q,...a]=l.split('|'),mix=shuffle([...a]);return {q,a:mix,r:mix.indexOf(a[0])};})};
+}
+
+/* ===================== solitaire ===================== */
+// one card at a time from the deck, as many passes as you like, no clock
+function solDeal(deck){
+  const d=[...deck],down=[],up=[];
+  for(let i=0;i<7;i++){down.push(d.splice(0,i));up.push(d.splice(0,1));}
+  return {down,up,stock:d,waste:[],found:[0,0,0,0]};
+}
+const fits=(z,c,i)=>{const t=z.up[i][z.up[i].length-1];return t===undefined?!z.down[i].length&&R(c)===12:isRed(t)!==isRed(c)&&R(t)===R(c)+1;};
+const goesHome=(z,c)=>c!==undefined&&R(c)===z.found[S(c)];
+const flip=(z,i)=>{if(!z.up[i].length&&z.down[i].length){z.up[i].push(z.down[i].pop());return true;}return false;};
+const cardsHome=z=>z.found.reduce((a,b)=>a+b,0);
+function dest(z,c,from){for(let j=0;j<7;j++)if(j!==from&&fits(z,c,j))return j;return -1;}
+// a computer player working the same deal, with some mistakes and limited patience
+function botRun(deck){
+  const z=solDeal(deck),miss=Math.random()*.45,quit=40+Math.floor(Math.random()*110);
+  let idle=0,moves=0,turns=0;
+  while(turns++<quit&&idle<=z.stock.length+z.waste.length+1){
+    let moved=false;
+    for(let i=0;i<7&&!moved;i++)if(goesHome(z,z.up[i][z.up[i].length-1])){z.found[S(z.up[i].pop())]++;flip(z,i);moved=true;}
+    if(!moved&&goesHome(z,z.waste[z.waste.length-1])){z.found[S(z.waste.pop())]++;moved=true;}
+    for(let i=0;i<7&&!moved;i++){
+      const c=z.up[i][0];
+      if(c===undefined||(!z.down[i].length&&R(c)===12)||Math.random()<miss)continue;
+      const j=dest(z,c,i);if(j>=0){z.up[j].push(...z.up[i].splice(0));flip(z,i);moved=true;}
+    }
+    if(!moved&&z.waste.length&&Math.random()>=miss){const j=dest(z,z.waste[z.waste.length-1],-1);if(j>=0){z.up[j].push(z.waste.pop());moved=true;}}
+    moves++;
+    if(moved){idle=0;continue;}
+    idle++;
+    if(z.stock.length)z.waste.push(z.stock.pop());else{z.stock=z.waste.reverse();z.waste=[];}
+  }
+  return {cards:z.down.every(d=>!d.length)?52:cardsHome(z),moves};
+}
+function newSol(){
+  const deck=shuffle([...Array(52).keys()]);
+  return {...solDeal(deck),deck,moves:0,undo:null,msg:'',ended:false};
+}
+function solMove(X,src,i,idx){
+  const before=JSON.stringify([X.down,X.up,X.stock,X.waste,X.found]);
+  let done=false,turned=false;
+  if(src==='stock'){
+    if(X.stock.length){X.waste.push(X.stock.pop());done=true;}else if(X.waste.length){X.stock=X.waste.reverse();X.waste=[];done=true;}
+  }else if(src==='waste'){
+    const c=X.waste[X.waste.length-1];
+    if(goesHome(X,c)){X.waste.pop();X.found[S(c)]++;done=true;}else if(c!==undefined){const j=dest(X,c,-1);if(j>=0){X.up[j].push(X.waste.pop());done=true;}}
+  }else{
+    const c=X.up[i][idx];
+    if(idx===X.up[i].length-1&&goesHome(X,c)){X.up[i].pop();X.found[S(c)]++;done=true;}
+    else if(!(idx===0&&!X.down[i].length&&R(c)===12)){const j=dest(X,c,i);if(j>=0){X.up[j].push(...X.up[i].splice(idx));done=true;}}
+    if(done)turned=flip(X,i);
+  }
+  // no undo once a hidden card has been turned over, so nobody can peek
+  if(done){X.moves++;X.undo=turned?null:before;X.msg='';}else X.msg='That card has nowhere to go yet.';
+  return done;
+}
+
+/* ===================== nights where everyone plays at once ===================== */
+const soloWhat=k=>k==='trivia'?'questions':'cards';
+function soloIntro(){
+  mode='seat';token++;G.screen='seat';G.T=null;keep();
+  const tr=G.k==='trivia';
+  show(`<div class="mid"><p class="label">${NIGHTS[G.k].name} · ${tr?'Round':'Deal'} ${G.round+1} of ${roundsOf(G)}</p><h2>${tr?G.cats[G.round]:G.round?'A new deal':'The first deal'}</h2>
+  <p class="lead">${tr?`${handsOf(G)} questions. `:''}Everyone gets the same ${soloWhat(G.k)}. There is no timer.</p><div class="stack"><button class="btn primary" id="go">${tr?'Start the Round':'Deal My Cards'}</button><button class="btn" id="out">Leave Game</button></div></div>`);
+  bind('#go',()=>{G.T={names:[G.me],table:0,total:[0],handNo:0,counted:false,X:G.k==='trivia'?newQuiz(G.cats[G.round],handsOf(G)):newSol()};G.screen='table';drawTable();});
+  bind('#out',leaveAsk);
+}
+// score the round for everyone and show the standings
+function finishSolo(mine,myMoves=0){
+  const deck=G.T.X.deck,n=handsOf(G);G.last=mine;
+  Object.keys(G.score).forEach(name=>{
+    if(name===G.me){G.score[name]+=mine;G.penalty[name]+=myMoves;return;}
+    if(G.k==='trivia'){for(let q=0;q<n;q++)if(Math.random()<G.skill[name])G.score[name]++;}
+    else{const b=botRun(deck);G.score[name]+=b.cards;G.penalty[name]+=b.moves;}
+  });
+  G.round++;G.done=G.round>=roundsOf(G);G.T=null;G.screen='results';resultsScreen();
+}
+const soloHead=()=>`<div class="strip"><span><b>${NIGHTS[G.k].name}</b><br>${G.k==='trivia'?'Round':'Deal'} ${G.round+1} of ${roundsOf(G)}</span><button class="link" id="leave">Leave Game</button></div>`;
+const answerList=(q,locked,pick)=>q.a.map((a,i)=>{
+  const right=locked&&i===q.r,wrong=locked&&i===pick&&i!==q.r;
+  return `<button class="answer ${right?'right':wrong?'wrong':!locked&&pick===i?'picked':''}" data-a="${i}" aria-pressed="${pick===i}" ${locked?'disabled':''}><span>${a}</span>${right?'<em>Right answer</em>':wrong?'<em>Your answer</em>':''}</button>`;
+}).join('');
+// redraw without jumping back to the top of the page
+function redraw(){const y=scrollY;drawTable();scrollTo(0,y);}
+function drawTrivia(T,X){
+  const q=X.qs[X.i],last=X.i===X.qs.length-1;
+  app.innerHTML=`${soloHead()}<p class="label">${X.cat} · Question ${X.i+1} of ${X.qs.length}</p>
+  ${X.locked?`<p class="question">${q.q}</p><div class="banner">${X.pick===q.r?'You got it.':`Not this time. It is ${q.a[q.r]}.`}</div>`:`<div class="banner question">${q.q}</div>`}
+  <div class="answers">${answerList(q,X.locked,X.pick)}</div>
+  <div class="dock"><button class="btn primary" id="lock" ${!X.locked&&X.pick===null?'disabled':''}>${!X.locked?'That Is My Answer':last?'Finish the Round':'Next Question'}</button></div>
+  <p class="center">Right so far this round: <b>${X.right}</b></p><button class="quiet" id="skip">Testing: finish this round for me</button>`;
+  bind('[data-a]',b=>{if(X.locked)return;X.pick=+b.dataset.a;redraw();});
+  bind('#lock',()=>{
+    if(!X.locked){if(X.pick===null)return;X.locked=true;if(X.pick===q.r)X.right++;return redraw();}
+    if(last)return finishSolo(X.right);
+    X.i++;X.pick=null;X.locked=false;drawTable();scrollTo(0,0);
+  });
+  bind('#skip',()=>{for(let i=X.i+(X.locked?1:0);i<X.qs.length;i++)if(Math.random()<.6)X.right++;finishSolo(X.right);});
+}
+function drawSolitaire(T,X){
+  if(X.ended||cardsHome(X)===52){
+    app.innerHTML=`${soloHead()}<div class="mid"><h2>${cardsHome(X)===52?'Every card is home!':'Deal finished'}</h2><div class="banner">You sent ${cardsHome(X)} of 52 cards home.</div></div><div class="stack"><button class="btn primary" id="after">See the Standings</button></div>`;
+    return;
+  }
+  const clear=X.down.every(d=>!d.length);
+  const foundation=[0,1,2,3].map(u=>X.found[u]?card(u*13+X.found[u]-1):`<div class="card empty" aria-label="Home for ${SUITNAME[u]}">${SUITS[u]}</div>`).join('');
+  const cols=X.up.map((u,i)=>{
+    let y=0,html='';
+    for(let k=0;k<X.down[i].length;k++){html+=`<div class="card back" style="top:${y}px"></div>`;y+=9;}
+    u.forEach((c,idx)=>{html+=card(c,'','button',`data-col="${i}" data-idx="${idx}" style="top:${y}px"`);y+=36;});
+    return `<div class="col" style="height:${Math.max(96,y+56)}px">${html||'<div class="card empty">K</div>'}</div>`;
+  }).join('');
+  const waste=X.waste.length?card(X.waste[X.waste.length-1],'','button','id="waste"'):'<div class="card empty"></div>';
+  app.innerHTML=`${soloHead()}<div class="felt"><div class="sol"><button class="card ${X.stock.length?'back':'empty'}" id="stock" aria-label="${X.stock.length?'Deck':'Turn the deck over'}">${X.stock.length?'':'\u21bb'}</button>${waste}<div></div>${foundation}</div>
+  <div class="banner">${X.msg||(clear?'All cards are face up. Send them home.':'Tap a card to move it. Tap the deck for a new card.')}</div>
+  <div class="sol">${cols}</div></div>
+  <p class="center">Cards home: <b>${cardsHome(X)}</b> of 52</p>
+  <div class="dock">${clear?'<button class="btn primary" id="all">Send All Cards Home</button>':`<button class="btn" id="undo" ${X.undo?'':'disabled'}>Undo</button><button class="btn" id="turnin">I Am Finished</button>`}</div>
+  <button class="quiet" id="skip">Testing: finish this deal for me</button>`;
+  const play=(src,i,idx)=>{solMove(X,src,i,idx);redraw();};
+  bind('#stock',()=>play('stock'));bind('#waste',()=>play('waste'));
+  bind('[data-col]',b=>play('col',+b.dataset.col,+b.dataset.idx));
+  bind('#undo',()=>{if(!X.undo)return;[X.down,X.up,X.stock,X.waste,X.found]=JSON.parse(X.undo);X.undo=null;X.msg='Move undone.';redraw();});
+  bind('#turnin',()=>ask('Finish this deal?','Your cards will be counted now.','Finish Deal',()=>{X.ended=true;drawTable();}));
+  bind('#all',()=>{X.found=[13,13,13,13];drawTable();});
+  bind('#skip',()=>{finishSolo(botRun(X.deck).cards,X.moves);});
+}
+function drawSolo(){
+  const T=G.T,X=T.X;
+  if(G.k==='trivia')drawTrivia(T,X);else drawSolitaire(T,X);
+  bind('#leave',leaveAsk);
+  bind('#after',()=>finishSolo(cardsHome(X),X.moves));
+  keep();
+}
+
+/* ---------- the host reads trivia aloud; tables answer on paper ---------- */
+function hostTrivia(){
+  mode='host';token++;
+  const rounds=roundsOf(H),leave=()=>ask('End this night?','The scores will be erased.','End the Night',home,'Keep Going');
+  if(H.between){
+    disk.set(HSAVE,H);
+    show(`<div class="mid"><h2>Round ${H.round} finished</h2>${H.round===Math.ceil(rounds/2)?'<p class="lead">A good time for a break.</p>':''}</div>${standingsTable(H)}<div class="stack"><button class="btn primary" id="next">Start Round ${H.round+1}</button></div>`);
+    return bind('#next',()=>{H.between=false;hostTrivia();});
+  }
+  if(!H.X){H.X=newQuiz(H.cats[H.round],handsOf(H));H.got=[];}
+  disk.set(HSAVE,H);
+  const X=H.X,q=X.qs[X.i],last=X.i===X.qs.length-1,names=Object.keys(H.score);
+  app.innerHTML=`<button class="crumb" id="back">‹ End the Night</button><h2>Round ${H.round+1} of ${rounds}</h2><p class="label">${X.cat} · Question ${X.i+1} of ${X.qs.length}</p>
+  <div class="banner question">${q.q}</div>
+  <ol class="choiceslist" type="A">${q.a.map((a,i)=>`<li class="${X.locked&&i===q.r?'right':''}">${a}${X.locked&&i===q.r?' <em>Right answer</em>':''}</li>`).join('')}</ol>
+  ${X.locked?`<p class="label">Tap everyone who got it right.</p><div class="who">${names.map((n,i)=>`<button class="btn ${H.got.includes(n)?'primary':''}" data-n="${i}" aria-pressed="${H.got.includes(n)}">${n}</button>`).join('')}</div>`:'<p class="center">Read it out loud. Give everyone time to write an answer.</p>'}
+  <div class="dock"><button class="btn primary" id="step">${!X.locked?'Show the Answer':last?'Finish the Round':'Next Question'}</button></div>
+  ${H.round||X.i?`<h3>Standings</h3>${standingsTable(H)}`:''}`;
+  bind('#back',leave);
+  bind('[data-n]',b=>{const n=names[+b.dataset.n];H.got=H.got.includes(n)?H.got.filter(x=>x!==n):[...H.got,n];const y=scrollY;hostTrivia();scrollTo(0,y);});
+  bind('#step',()=>{
+    if(!X.locked){X.locked=true;const y=scrollY;hostTrivia();return scrollTo(0,y);}
+    H.got.forEach(n=>H.score[n]++);H.got=[];
+    if(!last){X.i++;X.locked=false;hostTrivia();return scrollTo(0,0);}
+    H.round++;H.X=null;
+    if(H.round>=rounds){H.done=true;return hostRound();}
+    H.between=true;hostTrivia();scrollTo(0,0);
+  });
+}
 
 /* ===================== running a night ===================== */
 function tableSizes(k,n){
+  if(NIGHTS[k].solo)return [n];
   if(k==='gin')return Array(Math.floor(n/2)).fill(2);
   if(k==='euchre')return Array(Math.floor(n/4)).fill(4);
   let t=Math.ceil(n/4);if(t*3>n)t=Math.floor(n/4)||1;
@@ -545,7 +845,7 @@ function applyRound(N,results){
 const standings=N=>Object.keys(N.score).sort((a,b)=>N.score[b]-N.score[a]||N.penalty[a]-N.penalty[b]);
 function winners(N){const s=standings(N),top=s[0];return s.filter(n=>N.score[n]===N.score[top]&&N.penalty[n]===N.penalty[top]);}
 const pointsText=v=>String(v).replace('.5','\u00bd');
-const standingsTable=(N,me)=>`<table>${standings(N).map((n,i)=>`<tr class="${n===me?'me':''}"><td>${i+1}. ${n}</td><td>${pointsText(N.score[n])}</td></tr>`).join('')}</table>`;
+const standingsTable=(N,me)=>`<table>${standings(N).map((n,i)=>`<tr class="${n===me?'me':''}"><td>${i+1}. ${n}</td><td>${pointsText(N.score[n])}${NIGHTS[N.k].unit?' '+NIGHTS[N.k].unit:''}</td></tr>`).join('')}</table>`;
 // a round at one table: keep dealing until the hands are played (euchre cannot end level)
 const roundOver=(N,total,handNo)=>handNo>=handsOf(N)&&!(N.k==='euchre'&&total[0]===total[1]);
 function autoHand(game,X){
@@ -571,7 +871,7 @@ function ask(title,text,yesLabel,yes,noLabel='Go Back'){
 }
 function helpScreen(){
   const k=G&&mode!=='home'&&mode!=='setup'?G.k:null;
-  const tips=mode==='host'?['Type the names of the people playing.','When a round ends, type each score.','Tap Finish the Round. The next tables appear.']
+  const tips=mode==='host'&&H&&H.k==='trivia'?['Read each question out loud.','Tables write their answers.','Tap Show the Answer, then tap who got it right.']:mode==='host'?['Type the names of the people playing.','When a round ends, type each score.','Tap Finish the Round. The next tables appear.']
     :k?NIGHTS[k].how:['Tap a game night.','Choose how many players.','Tap Start the Night.'];
   openSheet(`<h2>Get Help</h2><ol class="tips">${tips.map(t=>`<li>${t}</li>`).join('')}</ol><div class="stack"><button class="btn" id="no">Go Back</button></div>`);
   $('#no').onclick=closeSheet;
@@ -584,7 +884,7 @@ function startControls(){
 }
 const keep=()=>{if(G)disk.set(SAVE,G);};
 function home(){
-  mode='home';token++;G=null;H=null;disk.del(SAVE);
+  mode='home';token++;G=null;H=null;disk.del(SAVE);disk.del(HSAVE);
   show(`<h2>Game Nights</h2><p class="lead">Pick a night to try.</p>
   <div class="list">${Object.entries(NIGHTS).map(([k,n])=>`<button data-k="${k}"><b>${n.name}</b><span>${n.blurb}</span></button>`).join('')}</div>
   <p class="center small">Practice version. The other players are computers.</p>`);
@@ -596,11 +896,11 @@ function setup(k,typed){
   app.innerHTML=`<button class="crumb" id="back">‹ All game nights</button><h2>${n.name}</h2>
   <p class="label">How many players?</p><div class="choices">${COUNTS.map(c=>`<button class="btn ${c===pick.n?'primary':''}" data-n="${c}" aria-pressed="${c===pick.n}">${c}</button>`).join('')}</div>
   <p class="label">How long?</p><div class="choices"><button class="btn ${pick.full?'':'primary'}" data-f="0">Short Try-Out</button><button class="btn ${pick.full?'primary':''}" data-f="1">Full Night</button></div>
-  <p class="center">${sizes.length} ${sizes.length===1?'table':'tables'} of ${[...new Set(sizes)].join(' and ')}${out?`. ${out} ${out===1?'person sits':'people sit'} out each round`:''}.<br>${r} rounds of ${h} ${h===1?'hand':'hands'}.</p>
+  ${n.solo?`<p class="center">${pick.n} players, each on their own screen, all with the same ${soloWhat(k)}.<br>${k==='trivia'?`${r} rounds of ${h} questions`:`${r} deals`}.</p>`:`<p class="center">${sizes.length} ${sizes.length===1?'table':'tables'} of ${[...new Set(sizes)].join(' and ')}${out?`. ${out} ${out===1?'person sits':'people sit'} out each round`:''}.<br>${r} rounds of ${h} ${h===1?'hand':'hands'}.</p>`}
   ${k==='euchre'&&out?'<div class="banner">Euchre works best with 8 or 12. With '+pick.n+', Hearts keeps everyone playing.</div>':''}
   <input class="name" id="name" maxlength="12" placeholder="Your first name" aria-label="Your first name" value="${name}">
   <div class="stack"><button class="btn primary" id="start">Start the Night</button><button class="btn" id="how">How to Play</button><button class="btn" id="desk">Host Screen</button></div>
-  <h3>How the night works</h3><ol class="tips"><li>Check in and take your table.</li><li>Play your round. Everyone plays every round.</li><li>Better scorers move up a table. Others move down.</li><li>After the last round, the most points wins.</li></ol><p class="center small">${n.scoring}</p>`;
+  <h3>How the night works</h3><ol class="tips">${(n.solo?['Check in and find a seat.','Everyone plays at the same time.','See the standings after each round.','After the last round, the most points wins.']:['Check in and take your table.','Play your round. Everyone plays every round.','Better scorers move up a table. Others move down.','After the last round, the most points wins.']).map(t=>`<li>${t}</li>`).join('')}</ol><p class="center small">${n.scoring}</p>`;
   const nm0=()=>cleanName($('#name').value);
   bind('#back',home);
   bind('[data-n]',b=>{pick.n=+b.dataset.n;const y=scrollY;setup(k,nm0());scrollTo(0,y);});
@@ -619,10 +919,13 @@ function howTo(k,i,name){
 const mineIndex=()=>G.tables.findIndex(t=>t.includes(G.me));
 function startNight(k,me){
   const others=shuffle(POOL.filter(n=>n.toLowerCase()!==me.toLowerCase())).slice(0,pick.n-1);
-  G=newNight(k,[me,...others],pick.full);G.me=me;G.T=null;seatScreen();
+  G=newNight(k,[me,...others],pick.full);G.me=me;G.T=null;
+  if(k==='trivia'){G.cats=pickCats(roundsOf(G));G.skill=Object.fromEntries(others.map(x=>[x,.35+Math.random()*.45]));}
+  seatScreen();
 }
 const leaveAsk=()=>ask('Leave game night?','This practice night will end.','Leave Game',home,'Stay');
 function seatScreen(){
+  if(NIGHTS[G.k].solo)return soloIntro();
   mode='seat';token++;G.screen='seat';G.T=null;keep();
   const t=mineIndex(),head=`<p class="label">${NIGHTS[G.k].name} · Round ${G.round+1} of ${roundsOf(G)}</p>`;
   if(t<0){
@@ -676,6 +979,11 @@ function resultsScreen(){
     show(`<div class="mid"><h2>${title}</h2><p class="label">Final scores</p></div>${standingsTable(G,G.me)}<div class="stack"><button class="btn primary" id="next">All Game Nights</button></div>`);
     return bind('#next',home);
   }
+  if(NIGHTS[G.k].solo){
+    const tr=G.k==='trivia';
+    show(`<div class="mid"><h2>${tr?'Round':'Deal'} ${G.round} finished</h2><p class="lead">${tr?`You got ${G.last} right this round.`:`You sent ${G.last} cards home.`}${G.full&&G.round===Math.ceil(roundsOf(G)/2)?' A good time for a break.':''}</p></div>${standingsTable(G,G.me)}<div class="stack"><button class="btn primary" id="next">Go to ${tr?'Round':'Deal'} ${G.round+1}</button><button class="btn" id="out">Leave Game</button></div>`);
+    bind('#next',seatScreen);return bind('#out',leaveAsk);
+  }
   const t=mineIndex(),where=t<0?'You sit out next round.':G.before<0?`Next round you are at Table ${t+1}.`:t<G.before?`You move up to Table ${t+1}.`:t>G.before?`You move down to Table ${t+1}.`:`You stay at Table ${t+1}.`;
   show(`<div class="mid"><h2>Round ${G.round} finished</h2><p class="lead">${where}</p></div>${standingsTable(G,G.me)}<div class="stack"><button class="btn primary" id="next">Go to Round ${G.round+1}</button><button class="btn" id="out">Leave Game</button></div>`);
   bind('#next',seatScreen);bind('#out',leaveAsk);
@@ -685,7 +993,9 @@ function resultsScreen(){
 const sortSuit=(a,b)=>[2,1,0,3].indexOf(S(a))-[2,1,0,3].indexOf(S(b))||(R(a)||13)-(R(b)||13);
 function tableHead(){return `<div class="strip"><span><b>${NIGHTS[G.k].name}</b><br>Round ${G.round+1} of ${roundsOf(G)} · Table ${G.T.table+1}</span><button class="link" id="leave">Leave Game</button></div>`;}
 function drawTable(){
-  mode='table';token++;count();
+  mode='table';token++;
+  if(NIGHTS[G.k].solo)return drawSolo();
+  count();
   const T=G.T;
   ({gin:drawGin,hearts:drawHearts,euchre:drawEuchre})[G.k](T,T.X);
   bind('#leave',leaveAsk);
@@ -828,39 +1138,43 @@ function drawEuchre(T,X){
 /* ---------- the host screen: run a night with real cards ---------- */
 function hostSetup(k){
   mode='host';token++;G=null;H=null;
-  show(`<button class="crumb" id="back">‹ ${NIGHTS[k].name}</button><h2>Host Screen</h2><p class="lead">Type one name per line.</p>
-  <textarea id="names" rows="8" aria-label="Player names">${POOL.slice(0,pick.n).join('\n')}</textarea>
-  <div class="banner" id="msg">For running a night with real cards.</div>
-  <div class="stack"><button class="btn primary" id="go">Make the Tables</button></div>`);
+  show(`<button class="crumb" id="back">‹ ${NIGHTS[k].name}</button><h2>Host Screen</h2><p class="lead">${k==='trivia'?'Type one team or player per line.':'Type one name per line.'}</p>
+  <textarea id="names" rows="8" aria-label="Player names">${k==='trivia'?'Table 1\nTable 2\nTable 3':POOL.slice(0,pick.n).join('\n')}</textarea>
+  <div class="banner" id="msg">${k==='trivia'?'You read the questions aloud. Players need no tablets.':'For running a night with real cards.'}</div>
+  <div class="stack"><button class="btn primary" id="go">${NIGHTS[k].solo?'Start the Night':'Make the Tables'}</button></div>`);
   bind('#back',()=>setup(k));
   bind('#go',()=>{
-    const names=$('#names').value.split(/[\n,]/).map(cleanName).filter(Boolean),need=k==='gin'?2:k==='hearts'?3:4,msg=t=>$('#msg').textContent=t;
+    const names=$('#names').value.split(/[\n,]/).map(cleanName).filter(Boolean),need=k==='hearts'?3:k==='euchre'?4:2,msg=t=>$('#msg').textContent=t;
     if(names.length<need)return msg(`Add at least ${need} names.`);
     if(names.length>64)return msg('A night holds up to 64 players.');
     if(new Set(names.map(n=>n.toLowerCase())).size!==names.length)return msg('Two names are the same. Add a last initial.');
-    H=newNight(k,names,true);hostRound();
+    H=newNight(k,names,true);if(k==='trivia')H.cats=pickCats(roundsOf(H));hostRound();
   });
 }
 function hostRound(){
   mode='host';token++;
-  const k=H.k,leave=()=>ask('End this night?','The scores will be erased.','End the Night',home,'Keep Going');
+  disk.set(HSAVE,H);
+  if(H.k==='trivia'&&!H.done)return hostTrivia();
+  const k=H.k,sol=k==='solitaire',leave=()=>ask('End this night?','The scores will be erased.','End the Night',home,'Keep Going');
   if(H.done){
     const w=winners(H);
     show(`<div class="mid"><h2>${w.join(' and ')} ${w.length>1?'tie for first':'wins '+NIGHTS[k].name}</h2><p class="label">Final scores</p></div>${standingsTable(H)}<div class="stack"><button class="btn primary" id="done">All Game Nights</button></div>`);
     return bind('#done',home);
   }
-  const label=k==='hearts'?'Penalty points':k==='euchre'?'Team points':'Points';
+  const label=sol?'Cards sent home':k==='hearts'?'Penalty points':k==='euchre'?'Team points':'Points';
   const box=(key,title)=>`<label class="score"><span>${title}</span><input inputmode="numeric" pattern="[0-9]*" maxlength="3" data-key="${key}" aria-label="${label} for ${title}"></label>`;
-  show(`<button class="crumb" id="back">‹ End the Night</button><h2>Round ${H.round+1} of ${roundsOf(H)}</h2><p class="lead">${label} for each table. Play ${handsOf(H)} hands.</p>
-  ${H.tables.map((t,i)=>`<div class="match"><p class="label">Table ${i+1}</p>${k==='euchre'?box(i+'-0',`${t[0]} and ${t[2]}`)+box(i+'-1',`${t[1]} and ${t[3]}`):t.map((n,j)=>box(i+'-'+j,n)).join('')}</div>`).join('')}
+  show(`<button class="crumb" id="back">‹ End the Night</button><h2>${sol?'Deal':'Round'} ${H.round+1} of ${roundsOf(H)}</h2><p class="lead">${sol?'Type how many cards each person sent home.':`${label} for each table. Play ${handsOf(H)} hands.`}</p>
+  ${H.tables.map((t,i)=>`<div class="match">${sol?'':`<p class="label">Table ${i+1}</p>`}${k==='euchre'?box(i+'-0',`${t[0]} and ${t[2]}`)+box(i+'-1',`${t[1]} and ${t[3]}`):t.map((n,j)=>box(i+'-'+j,n)).join('')}</div>`).join('')}
   ${H.sitters.length?`<p class="center">Sitting out: <b>${H.sitters.join(', ')}</b></p>`:''}
   <div class="banner" id="msg">Type every score, then finish the round.</div><div class="stack"><button class="btn primary" id="finish">Finish the Round</button></div>
   ${H.round?`<h3>Standings</h3>${standingsTable(H)}`:''}`);
   bind('#back',leave);
   bind('#finish',()=>{
     const v={};for(const e of all('[data-key]')){const x=e.value.trim();if(!/^\d+$/.test(x))return void($('#msg').textContent='Some scores are still empty.');v[e.dataset.key]=+x;}
+    if(sol&&Object.values(v).some(x=>x>52))return void($('#msg').textContent='Nobody can send more than 52 cards home.');
     if(k==='euchre'&&H.tables.some((t,i)=>v[i+'-0']===v[i+'-1']))return void($('#msg').textContent='A table is tied. Play one more hand there.');
-    applyRound(H,H.tables.map((names,i)=>({names,total:names.map((n,j)=>v[i+'-'+(k==='euchre'?j%2:j)])})));
+    if(sol){H.tables[0].forEach((n,j)=>H.score[n]+=v['0-'+j]);H.round++;H.done=H.round>=roundsOf(H);}
+    else applyRound(H,H.tables.map((names,i)=>({names,total:names.map((n,j)=>v[i+'-'+(k==='euchre'?j%2:j)])})));
     hostRound();
   });
 }
@@ -871,7 +1185,10 @@ const saved=disk.get(SAVE);
 if(saved&&NIGHTS[saved.k]&&saved.me){
   G=saved;
   if(G.screen==='table'&&G.T&&G.T.X)drawTable();else if(G.screen==='results')resultsScreen();else seatScreen();
-}else home();
+}else{
+  const hosted=disk.get(HSAVE);
+  if(hosted&&NIGHTS[hosted.k]){H=hosted;hostRound();}else home();
+}
 </script>
 </body>
 </html>
