@@ -173,6 +173,12 @@ input.name{margin:10px auto}
 .piles figcaption{display:block}.piles button.card{cursor:pointer}.card.go{outline:4px solid #e0ab33}
 .actions.under{display:flex;gap:14px;margin:12px 0 6px}.under .btn{flex:1;min-height:60px;margin:0}
 @media (max-height:820px){.card{height:76px}.row{min-height:82px;padding-top:6px;row-gap:8px}.actions.under{margin:8px 0 4px}.under .btn{min-height:54px}.piles{margin:0}.felt .banner{margin:4px 0;min-height:0}}
+.choices{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.choices .btn{min-width:72px}
+.seats{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:6px;text-align:center;margin:6px 0}.seats b,.seats span{display:block;font-size:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seats .card{height:76px}.seats .win .card{outline:5px solid #e0ab33}.trump{font-size:22px}.card.mini{width:44px;height:58px;font-size:22px;vertical-align:middle}.card.mini span{font-size:24px}
+.row.many .card{width:min(56px,calc((100vw - 70px)/7));height:74px;font-size:26px}.row.many .card span{font-size:30px}.row.many{row-gap:8px;min-height:0}
+.under.wrapit{flex-wrap:wrap}.under.wrapit .btn{flex:1 1 30%;padding:6px}
+.score{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0;font-size:22px;text-align:left}.score input{width:96px;font:700 26px var(--serif);text-align:center;min-height:54px;border:2px solid var(--ink);border-radius:4px;background:var(--sheet);color:var(--ink)}
 </style>
 </head>
 <body>
@@ -221,6 +227,11 @@ function defend(hand,km,gin){
   return arrangements(hand).reduce((b,a)=>{const l=gin?{left:a.rest,laid:[]}:layoff(a.rest,km);const p=total(l.left);return !b||p<b.pts?{melds:a.melds,rest:l.left,laid:l.laid,pts:p}:b;},null);
 }
 function showdown(kn,other){const k=best(kn),gin=k.pts===0,d=defend(other,k.melds,gin);return {k,d,gin,knockerWins:gin||k.pts<d.pts};}
+function bestDiscard(hand,banned){
+  let pick=null;
+  for(const c of hand){if(c===banned)continue;const p=best(hand.filter(x=>x!==c)).pts;if(!pick||p<pick.pts||(p===pick.pts&&val(c)>val(pick.card)))pick={card:c,pts:p};}
+  return pick;
+}
 const VOL=['Off','Soft','Loud'];
 const spoken=s=>s.replace(/(10|[2-9AJQK])([♠♥♦♣])/g,(m,r,u)=>`${{A:'ace',J:'jack',Q:'queen',K:'king'}[r]||r} of ${{'♠':'spades','♥':'hearts','♦':'diamonds','♣':'clubs'}[u]}`);
 let vol=0,lastSaid='';
@@ -245,24 +256,312 @@ function viewFor(F,s){
     last:l?{mine:l.seat===s,k:l.k,up:l.up,c:l.k==='draw'&&!l.up&&l.seat!==s?null:l.c}:null,
     result:r?{mine:r.h[s],theirs:r.h[1-s],won:r.winner===s,tie:r.winner<0,iKnocked:r.knocker===s,deckOut:r.knocker<0,gin:r.gin}:null};
 }
-function bestDiscard(hand,banned){
-  let pick=null;
-  for(const c of hand){if(c===banned)continue;const p=best(hand.filter(x=>x!==c)).pts;if(!pick||p<pick.pts||(p===pick.pts&&val(c)>val(pick.card)))pick={card:c,pts:p};}
-  return pick;
-}
-/* ===== practice version of game night: one device, computer opponents, nothing connects ===== */
-const WIN=2,SAVE='boomDemo';
+/* ===== game night prototype: gin, hearts and euchre on one device, computer opponents ===== */
+const SAVE='boomNights';
 const POOL=['Rosa','Lou','Walt','Bev','Dottie','Gus','Marge','Earl','Peg','Ray','Lorraine','Stan','Vi','June','Norm','Trudy'];
+const COUNTS=[6,7,8,12];
 const cleanName=s=>String(s||'').replace(/[^\p{L}\p{N} '.-]/gu,'').trim().slice(0,12);
 const disk={
   get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},
   del(k){try{localStorage.removeItem(k)}catch(e){}}
 };
-let D=null,H=null,sel=null,mode='home',token=0;
-
-/* ===== help, questions, volume ===== */
+const zeros=n=>Array(n).fill(0);
+const SUITNAME=['spades','hearts','diamonds','clubs'];
 const app=$('#app');
+let G=null,H=null,sel=[],token=0,mode='home',pick={n:8,full:false},warn='';
+
+/* ===================== the three games ===================== */
+/* each one: deal, turn (whose move, or null), act, ai, over, score (points per seat for one hand) */
+const gin={
+  deal(n,handNo){
+    const stock=shuffle([...Array(52).keys()]),hands=[stock.splice(0,10),stock.splice(0,10)],first=handNo%2;
+    return {n:handNo+1,stock,hands,pile:[stock.pop()],turn:first,first,step:'draw',drawn:null,banned:-1,last:null,result:null,wins:[0,0],names:['','']};
+  },
+  turn:X=>X.step==='done'?null:X.turn,
+  over:X=>X.step==='done',
+  act(X,seat,m){
+    if(X.step==='done'||X.turn!==seat)return false;
+    const hand=X.hands[seat];
+    if(m.type==='draw'&&X.step==='draw'){
+      const up=!!m.up;if(up&&!X.pile.length)return false;
+      const c=up?X.pile.pop():X.stock.pop();
+      hand.push(c);X.drawn=c;X.banned=up?c:-1;X.step='discard';X.last={seat,k:'draw',up,c};
+    }else if(m.type==='discard'&&X.step==='discard'){
+      const c=m.card;if(!hand.includes(c)||c===X.banned)return false;
+      if(m.knock&&best(hand.filter(x=>x!==c)).pts>10)return false;
+      hand.splice(hand.indexOf(c),1);X.pile.push(c);X.drawn=null;X.banned=-1;X.last={seat,k:'toss',c};
+      if(m.knock)endHand(X,seat);else if(X.stock.length<=2)endHand(X,-1);else{X.turn=1-seat;X.step='draw';}
+    }else return false;
+    return true;
+  },
+  ai(X){
+    const hand=X.hands[X.turn];
+    if(X.step==='draw'){const top=X.pile[X.pile.length-1];return {type:'draw',up:top!==undefined&&bestDiscard([...hand,top],top).pts<best(hand).pts};}
+    const p=bestDiscard(hand,X.banned);return {type:'discard',card:p.card,knock:p.pts<=10};
+  },
+  // difference in leftover points, plus 25 for gin or for beating the knocker
+  score(X){
+    const r=X.result,out=[0,0];if(r.winner<0)return out;
+    const diff=Math.abs(r.h[0].pts-r.h[1].pts);
+    out[r.winner]=r.gin?25+r.h[1-r.winner].pts:r.knocker>=0&&r.winner!==r.knocker?25+diff:diff;
+    return out;
+  }
+};
+
+const HV=c=>R(c)===0?14:R(c)+1,QS=11;
+const penalty=c=>S(c)===1?1:c===QS?13:0;
+const hearts={
+  deal(n,handNo){
+    let deck=[...Array(52).keys()];
+    if(n===3)deck=deck.filter(c=>c!==27);
+    if(n===5)deck=deck.filter(c=>c!==27&&c!==40);
+    shuffle(deck);
+    const per=deck.length/n,hands=Array.from({length:n},(_,i)=>deck.slice(i*per,(i+1)*per));
+    const dirs=n===4?[1,3,2,0]:[1,n-1,0],dir=dirs[handNo%dirs.length];
+    const X={n,hands,dir,phase:'pass',passed:Array(n).fill(null),got:[],trick:[],turn:0,need:-1,pts:zeros(n),broken:false,first:true,win:-1};
+    if(!dir)hearts.start(X);
+    return X;
+  },
+  start(X){X.phase='play';X.need=X.n===5?41:40;X.turn=X.hands.findIndex(h=>h.includes(X.need));},
+  turn:X=>X.phase==='pass'?X.passed.findIndex(p=>!p):X.phase==='play'?X.turn:null,
+  over:X=>X.phase==='done',
+  legal(X,seat){
+    const h=X.hands[seat];
+    if(!X.trick.length){
+      if(X.first)return [X.need];
+      if(!X.broken){const f=h.filter(c=>S(c)!==1);if(f.length)return f;}
+      return h;
+    }
+    const f=h.filter(c=>S(c)===S(X.trick[0].c));if(f.length)return f;
+    if(X.first){const g=h.filter(c=>!penalty(c));if(g.length)return g;}
+    return h;
+  },
+  act(X,seat,m){
+    if(m.type==='pass'&&X.phase==='pass'){
+      const c=m.cards;if(X.passed[seat]||!c||new Set(c).size!==3||!c.every(x=>X.hands[seat].includes(x)))return false;
+      X.passed[seat]=[...c];
+      if(X.passed.every(Boolean)){
+        X.hands=X.hands.map((h,s)=>h.filter(x=>!X.passed[s].includes(x)));
+        X.passed.forEach((p,s)=>X.hands[(s+X.dir)%X.n].push(...p));
+        X.got=X.passed[(X.n-X.dir)%X.n];
+        hearts.start(X);
+      }
+      return true;
+    }
+    if(m.type==='play'&&X.phase==='play'){
+      if(X.turn!==seat||!hearts.legal(X,seat).includes(m.card))return false;
+      X.hands[seat].splice(X.hands[seat].indexOf(m.card),1);X.trick.push({seat,c:m.card});X.got=[];
+      if(S(m.card)===1)X.broken=true;
+      if(X.trick.length<X.n){X.turn=(seat+1)%X.n;return true;}
+      const lead=S(X.trick[0].c);
+      X.win=X.trick.filter(t=>S(t.c)===lead).sort((a,b)=>HV(b.c)-HV(a.c))[0].seat;
+      X.pts[X.win]+=X.trick.reduce((s,t)=>s+penalty(t.c),0);X.phase='trick';
+      return true;
+    }
+    if(m.type==='next'&&X.phase==='trick'){
+      if(!X.hands[0].length){
+        const moon=X.pts.indexOf(26);
+        if(moon>=0){X.moon=moon;X.pts=X.pts.map((_,i)=>i===moon?0:26);}
+        X.phase='done';
+      }else{X.trick=[];X.turn=X.win;X.first=false;X.phase='play';}
+      return true;
+    }
+    return false;
+  },
+  ai(X){
+    const s=hearts.turn(X),h=X.hands[s];
+    if(X.phase==='pass'){
+      const danger=c=>c===QS?100:S(c)===0&&HV(c)>12?90:S(c)===1?40+HV(c):HV(c);
+      return {type:'pass',cards:[...h].sort((a,b)=>danger(b)-danger(a)).slice(0,3)};
+    }
+    const L=[...hearts.legal(X,s)].sort((a,b)=>HV(a)-HV(b));
+    let c=L[0];
+    if(X.trick.length){
+      const lead=S(X.trick[0].c);
+      if(S(L[0])===lead){
+        const top=Math.max(...X.trick.filter(t=>S(t.c)===lead).map(t=>HV(t.c)));
+        const under=L.filter(x=>HV(x)<top&&true);
+        const safe=X.trick.length===X.n-1&&!X.trick.some(t=>penalty(t.c));
+        c=under.length?under[under.length-1]:safe?L.filter(x=>x!==QS).pop()??L[0]:L[0];
+        if(under.length&&L.includes(QS)&&top>12&&lead===0)c=QS;
+      }else c=L.includes(QS)?QS:L.filter(x=>S(x)===1).pop()??L[L.length-1];
+    }else c=L.find(x=>S(x)!==1&&x!==QS)??L[0];
+    return {type:'play',card:c};
+  },
+  score:X=>X.pts.slice()
+};
+
+const EDECK=[];for(let s=0;s<4;s++)for(const r of [0,8,9,10,11,12])EDECK.push(s*13+r);
+const EV={0:6,12:5,11:4,10:3,9:2,8:1};
+const isLeft=(c,t)=>R(c)===10&&S(c)===3-t;
+const esuit=(c,t)=>t!==null&&isLeft(c,t)?t:S(c);
+const trumpRank=(c,t)=>R(c)===10&&S(c)===t?8:isLeft(c,t)?7:EV[R(c)];
+const power=(c,lead,t)=>esuit(c,t)===t?100+trumpRank(c,t):esuit(c,t)===lead?50+EV[R(c)]:EV[R(c)];
+function strength(hand,t){
+  let v=0,trumps=0;
+  for(const c of hand){
+    if(esuit(c,t)===t){trumps++;v+={8:3.5,7:3,6:2.5,5:2,4:1.7,2:1.3,1:1}[trumpRank(c,t)];}
+    else if(R(c)===0)v+=1.2;
+  }
+  if(trumps)v+=.5*[0,1,2,3].filter(s=>s!==t&&!hand.some(c=>esuit(c,t)===s)).length;
+  return v;
+}
+const euchre={
+  deal(n,handNo){
+    const d=shuffle([...EDECK]),hands=[0,1,2,3].map(i=>d.slice(i*5,i*5+5)),dealer=(handNo+3)%4;
+    return {n:4,hands,up:d[20],dealer,turn:(dealer+1)%4,phase:'bid1',passes:0,trump:null,maker:null,alone:false,trick:[],tricks:[0,0],win:-1,pts:[0,0,0,0],said:''};
+  },
+  turn:X=>['bid1','bid2','discard','play'].includes(X.phase)?X.turn:null,
+  over:X=>X.phase==='done',
+  sits:(X,s)=>X.alone&&s===(X.maker+2)%4,
+  after(X,s){let n=(s+1)%4;if(euchre.sits(X,n))n=(n+1)%4;return n;},
+  lead(X){X.phase='play';X.turn=euchre.after(X,X.dealer);},
+  legal(X,seat){
+    const h=X.hands[seat];if(!X.trick.length)return h;
+    const lead=esuit(X.trick[0].c,X.trump),f=h.filter(c=>esuit(c,X.trump)===lead);
+    return f.length?f:h;
+  },
+  act(X,seat,m){
+    if(m.type==='next'&&X.phase==='trick'){
+      if(X.tricks[0]+X.tricks[1]<5){X.trick=[];X.turn=X.win;X.phase='play';return true;}
+      const team=X.maker%2,took=X.tricks[team],winners=took>=3?team:1-team,p=took===5?(X.alone?4:2):took>=3?1:2;
+      X.pts=[0,1,2,3].map(s=>s%2===winners?p:0);X.made={team,took,winners,p};X.phase='done';return true;
+    }
+    if(X.turn!==seat)return false;
+    if(X.phase==='bid1'){
+      if(m.type==='pass'){X.said=seat;if(++X.passes===4){X.phase='bid2';X.passes=0;X.turn=(X.dealer+1)%4;}else X.turn=(seat+1)%4;return true;}
+      if(m.type!=='order')return false;
+      X.trump=S(X.up);X.maker=seat;X.alone=!!m.alone;
+      if(euchre.sits(X,X.dealer))euchre.lead(X);else{X.hands[X.dealer].push(X.up);X.phase='discard';X.turn=X.dealer;}
+      return true;
+    }
+    if(X.phase==='bid2'){
+      // the dealer has to choose if it comes back around
+      if(m.type==='pass'){if(seat===X.dealer)return false;X.turn=(seat+1)%4;return true;}
+      if(m.type!=='call'||m.suit===S(X.up)||!(m.suit>=0&&m.suit<4))return false;
+      X.trump=m.suit;X.maker=seat;X.alone=!!m.alone;euchre.lead(X);return true;
+    }
+    if(X.phase==='discard'&&m.type==='discard'){
+      if(!X.hands[seat].includes(m.card))return false;
+      X.hands[seat].splice(X.hands[seat].indexOf(m.card),1);euchre.lead(X);return true;
+    }
+    if(X.phase==='play'&&m.type==='play'){
+      if(!euchre.legal(X,seat).includes(m.card))return false;
+      X.hands[seat].splice(X.hands[seat].indexOf(m.card),1);X.trick.push({seat,c:m.card});
+      if(X.trick.length<(X.alone?3:4)){X.turn=euchre.after(X,seat);return true;}
+      const lead=esuit(X.trick[0].c,X.trump);
+      X.win=[...X.trick].sort((a,b)=>power(b.c,lead,X.trump)-power(a.c,lead,X.trump))[0].seat;
+      X.tricks[X.win%2]++;X.phase='trick';return true;
+    }
+    return false;
+  },
+  ai(X){
+    const s=X.turn,h=X.hands[s];
+    const low=(cards,t)=>[...cards].sort((a,b)=>power(a,-1,t)-power(b,-1,t))[0];
+    if(X.phase==='bid1'){
+      const t=S(X.up),mine=s===X.dealer,friend=s%2===X.dealer%2;
+      const cards=mine?[...h,X.up].filter((c,i,a)=>c!==low(a,t)):h;
+      const v=strength(cards,t)+(mine?0:friend?.8:-.8);
+      return v>=7?{type:'order',alone:v>=11}:{type:'pass'};
+    }
+    if(X.phase==='bid2'){
+      const c=[0,1,2,3].filter(t=>t!==S(X.up)).map(t=>({t,v:strength(h,t)})).sort((a,b)=>b.v-a.v)[0];
+      return c.v>=6.2||s===X.dealer?{type:'call',suit:c.t,alone:c.v>=11}:{type:'pass'};
+    }
+    if(X.phase==='discard'){
+      const off=h.filter(c=>esuit(c,X.trump)!==X.trump&&R(c)!==0);
+      return {type:'discard',card:low(off.length?off:h,X.trump)};
+    }
+    const t=X.trump,L=[...euchre.legal(X,s)].sort((a,b)=>power(a,-1,t)-power(b,-1,t));
+    if(!X.trick.length){
+      const top=L[L.length-1],ace=L.find(c=>R(c)===0&&esuit(c,t)!==t);
+      return {type:'play',card:s%2===X.maker%2&&esuit(top,t)===t&&trumpRank(top,t)>=7?top:ace??L[0]};
+    }
+    const lead=esuit(X.trick[0].c,t),ahead=[...X.trick].sort((a,b)=>power(b.c,lead,t)-power(a.c,lead,t))[0];
+    const byPower=[...L].sort((a,b)=>power(a,lead,t)-power(b,lead,t));
+    if(ahead.seat%2===s%2)return {type:'play',card:byPower[0]};
+    return {type:'play',card:byPower.find(c=>power(c,lead,t)>power(ahead.c,lead,t))??byPower[0]};
+  },
+  score:X=>X.pts.slice()
+};
+
+const NIGHTS={
+  gin:{name:'Gin Rummy Night',game:gin,rounds:[2,4],hands:[1,3],blurb:'Two to a table. Make sets and runs.',
+    scoring:'The winner of each hand gets the difference in leftover points, plus 25 for gin or for beating the knocker.',
+    how:['Each player gets 10 cards. Tap the Deck or the face-up card to take one.','Tap a card in your hand, then tap Throw Away.','Match same numbers, or runs in one suit. Knock when the rest adds up to 10 or less.']},
+  hearts:{name:'Hearts Night',game:hearts,rounds:[2,3],hands:[1,4],blurb:'Three to five at a table. Avoid the hearts.',
+    scoring:'At each table, the fewest penalty points earns 3, second earns 2, third earns 1. At a table of 3 it is 3, 1\u00bd and 0.',
+    how:['Before most hands, choose 3 cards to pass to another player.','Follow the suit that was led if you can. Tap a card, then tap Play This Card.','Each heart is 1 point and the queen of spades is 13. You want the fewest points.','Take all 26 points and everyone else gets them instead.']},
+  euchre:{name:'Euchre Night',game:euchre,rounds:[2,5],hands:[2,4],blurb:'Four to a table, two teams. New partner each round.',
+    scoring:'1 point for taking 3 or 4 tricks, 2 for all five, 4 for all five alone. Stopping the other team earns 2.',
+    how:['Your partner sits across from you. Only 9 through Ace are used.','One suit is trump. Its Jack is highest, then the other Jack of the same color.','Follow the suit that was led if you can. Tap a card, then tap Play This Card.','The team that picks trump must take 3 of the 5 tricks.']}
+};
+
+/* ===================== running a night ===================== */
+function tableSizes(k,n){
+  if(k==='gin')return Array(Math.floor(n/2)).fill(2);
+  if(k==='euchre')return Array(Math.floor(n/4)).fill(4);
+  let t=Math.ceil(n/4);if(t*3>n)t=Math.floor(n/4)||1;
+  return Array.from({length:t},(_,i)=>Math.floor(n/t)+(i<n%t?1:0));
+}
+const roundsOf=N=>NIGHTS[N.k].rounds[N.full?1:0],handsOf=N=>NIGHTS[N.k].hands[N.full?1:0];
+// partners change every round
+function pairUp(t,last){
+  const [a,b,c,d]=t,was=(x,y)=>last.includes([x,y].sort().join('|'))?1:0;
+  return [[a,b,c,d],[a,b,d,c],[a,c,b,d]].sort((x,y)=>was(x[0],x[2])+was(x[1],x[3])-was(y[0],y[2])-was(y[1],y[3]))[0];
+}
+// fill the tables from the top; whoever has sat out least (and is lowest) sits out
+function seatRound(N){
+  const sizes=tableSizes(N.k,N.order.length),out=N.order.length-sizes.reduce((a,b)=>a+b,0);
+  const sitters=N.order.map((n,i)=>({n,i})).sort((a,b)=>(N.sits[a.n]||0)-(N.sits[b.n]||0)||b.i-a.i).slice(0,out).map(x=>x.n);
+  sitters.forEach(n=>N.sits[n]=(N.sits[n]||0)+1);
+  const play=N.order.filter(n=>!sitters.includes(n));let at=0;
+  N.tables=sizes.map(s=>play.slice(at,at+=s));N.sitters=sitters;
+  if(N.k==='euchre')N.tables=N.tables.map(t=>pairUp(t,N.partners));
+}
+function newNight(k,names,full){
+  const N={k,full,order:shuffle([...names]),sits:{},score:{},penalty:{},partners:[],round:0,tables:[],sitters:[],done:false};
+  names.forEach(n=>{N.score[n]=0;N.penalty[n]=0;});seatRound(N);return N;
+}
+const PLACE={3:[3,1.5,0],4:[3,2,1,0],5:[3,2,1,0,0]};
+// results: one {names,total} for each table. Scores them, then moves people up and down.
+function applyRound(N,results){
+  const low=N.k==='hearts';
+  const ranked=results.map(r=>{
+    const rows=shuffle(r.names.map((n,i)=>({n,v:r.total[i]}))).sort((a,b)=>low?a.v-b.v:b.v-a.v);
+    rows.forEach(x=>{
+      if(low){N.penalty[x.n]+=x.v;N.score[x.n]+=PLACE[r.names.length][rows.findIndex(y=>y.v===x.v)];}
+      else N.score[x.n]+=x.v;
+    });
+    return rows.map(x=>x.n);
+  });
+  if(N.k==='euchre')N.partners=results.flatMap(r=>[[r.names[0],r.names[2]],[r.names[1],r.names[3]]].map(p=>p.sort().join('|')));
+  const T=ranked.length,up=ranked.map(r=>r.slice(0,Math.ceil(r.length/2))),down=ranked.map(r=>r.slice(Math.ceil(r.length/2))),next=[];
+  for(let t=0;t<T;t++)next.push(...(t===0?up[0]:[]),...(t<T-1?up[t+1]:[]),...(t>0?down[t-1]:[]),...(t===T-1?down[t]:[]));
+  N.order=[...next,...N.sitters];N.round++;
+  if(N.round>=roundsOf(N))N.done=true;else seatRound(N);
+}
+const standings=N=>Object.keys(N.score).sort((a,b)=>N.score[b]-N.score[a]||N.penalty[a]-N.penalty[b]);
+function winners(N){const s=standings(N),top=s[0];return s.filter(n=>N.score[n]===N.score[top]&&N.penalty[n]===N.penalty[top]);}
+const pointsText=v=>String(v).replace('.5','\u00bd');
+const standingsTable=(N,me)=>`<table>${standings(N).map((n,i)=>`<tr class="${n===me?'me':''}"><td>${i+1}. ${n}</td><td>${pointsText(N.score[n])}</td></tr>`).join('')}</table>`;
+// a round at one table: keep dealing until the hands are played (euchre cannot end level)
+const roundOver=(N,total,handNo)=>handNo>=handsOf(N)&&!(N.k==='euchre'&&total[0]===total[1]);
+function autoHand(game,X){
+  let guard=0;
+  while(!game.over(X)&&guard++<3000){
+    const s=game.turn(X);
+    if(s===null){if(!game.act(X,0,{type:'next'}))break;}else if(!game.act(X,s,game.ai(X)))break;
+  }
+}
+function autoRound(N,names){
+  const game=NIGHTS[N.k].game;let total=zeros(names.length),h=0;
+  while(!roundOver(N,total,h)){const X=game.deal(names.length,h);autoHand(game,X);total=total.map((v,i)=>v+game.score(X)[i]);h++;}
+  return total;
+}
+
+/* ===================== screens ===================== */
 function show(html){app.innerHTML=html;scrollTo(0,0);}
 function openSheet(html){closeSheet();const d=document.createElement('div');d.id='sheet';d.innerHTML=`<div class="wrap">${html}</div>`;document.body.appendChild(d);}
 function closeSheet(){const d=$('#sheet');if(d)d.remove();}
@@ -271,9 +570,9 @@ function ask(title,text,yesLabel,yes,noLabel='Go Back'){
   $('#no').onclick=closeSheet;$('#yes').onclick=()=>{closeSheet();yes();};
 }
 function helpScreen(){
-  const tips=mode==='host'?['Each box is one table.','Tap Record a Winner to choose who won.','Tap Start the Next Round when every table is finished.']
-    :mode==='table'?['Tap the Deck or the face-up card to take a card.','Tap a card in your hand, then tap Throw Away.','Win 2 hands to win the match.']
-    :['Tap Start Gin Night.','Play your match.','Win 2 hands to move to the next round.'];
+  const k=G&&mode!=='home'&&mode!=='setup'?G.k:null;
+  const tips=mode==='host'?['Type the names of the people playing.','When a round ends, type each score.','Tap Finish the Round. The next tables appear.']
+    :k?NIGHTS[k].how:['Tap a game night.','Choose how many players.','Tap Start the Night.'];
   openSheet(`<h2>Get Help</h2><ol class="tips">${tips.map(t=>`<li>${t}</li>`).join('')}</ol><div class="stack"><button class="btn" id="no">Go Back</button></div>`);
   $('#no').onclick=closeSheet;
 }
@@ -283,163 +582,296 @@ function startControls(){
   $('#help').onclick=helpScreen;
   new MutationObserver(()=>readOut()).observe(app,{childList:true,subtree:true,characterData:true});
 }
-
-/* ===== bracket ===== */
-const roundName=n=>n===1?'Final':n===2?'Semifinal':n===4?'Quarterfinal':`Round of ${n*2}`;
-const pairs=names=>Array.from({length:names.length/2},(_,i)=>({a:names[2*i],b:names[2*i+1],w:''}));
-const current=()=>D.rounds[D.rounds.length-1];
-const mine=()=>current().find(m=>m.a===D.name);
-const tableOf=m=>current().indexOf(m)+1;
-
-/* ===== home ===== */
+const keep=()=>{if(G)disk.set(SAVE,G);};
 function home(){
-  mode='home';token++;D=null;H=null;disk.del(SAVE);
-  show(`<div class="mid"><h2>Gin Night</h2><p class="lead">Eight players. Win your match to move on.</p>
-  <input class="name" id="name" maxlength="12" placeholder="Your first name" aria-label="Your first name" value="${cleanName(disk.get('boomName'))}">
-  <div class="stack"><button class="btn primary" id="start">Start Gin Night</button><button class="btn" id="how">How to Play</button></div>
-  <p class="center small">Practice version. The other players are computers.</p></div>
-  <div class="actions"><button class="quiet" id="desk">See the Host Screen</button></div>`);
-  bind('#start',()=>{const n=cleanName($('#name').value);disk.set('boomName',n);startNight(n||'You');});
-  bind('#how',()=>howTo(0));bind('#desk',hostStart);
+  mode='home';token++;G=null;H=null;disk.del(SAVE);
+  show(`<h2>Game Nights</h2><p class="lead">Pick a night to try.</p>
+  <div class="list">${Object.entries(NIGHTS).map(([k,n])=>`<button data-k="${k}"><b>${n.name}</b><span>${n.blurb}</span></button>`).join('')}</div>
+  <p class="center small">Practice version. The other players are computers.</p>`);
+  bind('.list button',b=>setup(b.dataset.k));
 }
-const STEPS=['Take a card from the deck or the face-up pile.','Tap a card in your hand, then tap Throw Away.','Match same numbers, or runs in one suit. Knock when the rest adds up to 10 or less.'];
-function howTo(i){
-  show(`<div class="mid"><h2>How to play</h2><p class="label">Step ${i+1} of ${STEPS.length}</p><p class="step">${STEPS[i]}</p>
-  <div class="pair"><button class="btn" id="back">Back</button><button class="btn primary" id="next">${i===STEPS.length-1?'Done':'Next'}</button></div></div>`);
-  bind('#back',()=>i?howTo(i-1):home());bind('#next',()=>i===STEPS.length-1?home():howTo(i+1));
+function setup(k,typed){
+  mode='setup';token++;const n=NIGHTS[k],name=typed??cleanName(disk.get('boomName'));
+  const sizes=tableSizes(k,pick.n),out=pick.n-sizes.reduce((a,b)=>a+b,0),r=n.rounds[pick.full?1:0],h=n.hands[pick.full?1:0];
+  app.innerHTML=`<button class="crumb" id="back">‹ All game nights</button><h2>${n.name}</h2>
+  <p class="label">How many players?</p><div class="choices">${COUNTS.map(c=>`<button class="btn ${c===pick.n?'primary':''}" data-n="${c}" aria-pressed="${c===pick.n}">${c}</button>`).join('')}</div>
+  <p class="label">How long?</p><div class="choices"><button class="btn ${pick.full?'':'primary'}" data-f="0">Short Try-Out</button><button class="btn ${pick.full?'primary':''}" data-f="1">Full Night</button></div>
+  <p class="center">${sizes.length} ${sizes.length===1?'table':'tables'} of ${[...new Set(sizes)].join(' and ')}${out?`. ${out} ${out===1?'person sits':'people sit'} out each round`:''}.<br>${r} rounds of ${h} ${h===1?'hand':'hands'}.</p>
+  ${k==='euchre'&&out?'<div class="banner">Euchre works best with 8 or 12. With '+pick.n+', Hearts keeps everyone playing.</div>':''}
+  <input class="name" id="name" maxlength="12" placeholder="Your first name" aria-label="Your first name" value="${name}">
+  <div class="stack"><button class="btn primary" id="start">Start the Night</button><button class="btn" id="how">How to Play</button><button class="btn" id="desk">Host Screen</button></div>
+  <h3>How the night works</h3><ol class="tips"><li>Check in and take your table.</li><li>Play your round. Everyone plays every round.</li><li>Better scorers move up a table. Others move down.</li><li>After the last round, the most points wins.</li></ol><p class="center small">${n.scoring}</p>`;
+  const nm0=()=>cleanName($('#name').value);
+  bind('#back',home);
+  bind('[data-n]',b=>{pick.n=+b.dataset.n;const y=scrollY;setup(k,nm0());scrollTo(0,y);});
+  bind('[data-f]',b=>{pick.full=b.dataset.f==='1';const y=scrollY;setup(k,nm0());scrollTo(0,y);});
+  bind('#start',()=>{const me=nm0()||'You';if(me!=='You')disk.set('boomName',me);startNight(k,me);});
+  bind('#how',()=>howTo(k,0,nm0()));bind('#desk',()=>hostSetup(k));
+}
+function howTo(k,i,name){
+  const steps=NIGHTS[k].how;
+  show(`<div class="mid"><h2>How to play</h2><p class="label">Step ${i+1} of ${steps.length}</p><p class="step">${steps[i]}</p>
+  <div class="pair"><button class="btn" id="back">Back</button><button class="btn primary" id="next">${i===steps.length-1?'Done':'Next'}</button></div></div>`);
+  bind('#back',()=>i?howTo(k,i-1,name):setup(k,name));bind('#next',()=>i===steps.length-1?setup(k,name):howTo(k,i+1,name));
 }
 
-/* ===== your night ===== */
-const keep=()=>disk.set(SAVE,D);
-function startNight(name){
-  const others=shuffle(POOL.filter(n=>n.toLowerCase()!==name.toLowerCase())).slice(0,7);
-  D={name,rounds:[pairs([name,...others])],seated:false};keep();seatScreen();
+/* ---------- your night ---------- */
+const mineIndex=()=>G.tables.findIndex(t=>t.includes(G.me));
+function startNight(k,me){
+  const others=shuffle(POOL.filter(n=>n.toLowerCase()!==me.toLowerCase())).slice(0,pick.n-1);
+  G=newNight(k,[me,...others],pick.full);G.me=me;G.T=null;seatScreen();
 }
+const leaveAsk=()=>ask('Leave game night?','This practice night will end.','Leave Game',home,'Stay');
 function seatScreen(){
-  mode='seat';token++;D.seated=false;keep();
-  const m=mine();
-  show(`<div class="mid"><p class="label">${roundName(current().length)}</p><h2>You play ${m.b}</h2><p class="lead">Table ${tableOf(m)}. The first to win ${WIN} hands moves on.</p>
-  <div class="stack"><button class="btn primary" id="go">Go to My Table</button><button class="btn" id="out">Leave Game</button></div></div>`);
-  bind('#go',()=>{D.seated=true;sel=null;if(!m.F)dealHand(m);keep();drawTable();botSoon();});
-  bind('#out',()=>ask('Leave game night?','This practice night will end.','Leave Game',home,'Stay'));
+  mode='seat';token++;G.screen='seat';G.T=null;keep();
+  const t=mineIndex(),head=`<p class="label">${NIGHTS[G.k].name} · Round ${G.round+1} of ${roundsOf(G)}</p>`;
+  if(t<0){
+    show(`<div class="mid">${head}<h2>You sit out this round</h2><p class="lead">Watch this one. You are back next round.</p><div class="stack"><button class="btn primary" id="go">See the Results</button><button class="btn" id="out">Leave Game</button></div></div>`);
+    bind('#go',()=>finishRound(null));
+  }else{
+    const names=G.tables[t],i=names.indexOf(G.me),seats=[...names.slice(i),...names.slice(0,i)],others=seats.slice(1);
+    const who=G.k==='euchre'?`Your partner is <b>${seats[2]}</b>. You play ${seats[1]} and ${seats[3]}.`:others.length===1?`You play <b>${others[0]}</b>.`:`You play ${others.slice(0,-1).join(', ')} and ${others[others.length-1]}.`;
+    show(`<div class="mid">${head}<h2>Table ${t+1}</h2><p class="lead">${who}</p><div class="stack"><button class="btn primary" id="go">Go to My Table</button><button class="btn" id="out">Leave Game</button></div></div>`);
+    bind('#go',()=>{G.T={names:seats,table:t,total:zeros(seats.length),handNo:0,X:null,counted:false};dealNext();});
+  }
+  bind('#out',leaveAsk);
 }
-function dealHand(m){
-  const old=m.F,stock=shuffle([...Array(52).keys()]),hands=[stock.splice(0,10),stock.splice(0,10)],first=old?1-old.first:0;
-  m.F={n:old?old.n+1:1,stock,hands,pile:[stock.pop()],turn:first,first,step:'draw',drawn:null,banned:-1,last:null,result:null,wins:old?old.wins:[0,0],names:[m.a,m.b]};
+function dealNext(){
+  const T=G.T,game=NIGHTS[G.k].game;
+  T.X=game.deal(T.names.length,T.handNo);T.counted=false;sel=[];G.screen='table';drawTable();
 }
-// one move from one seat; anything out of turn or not allowed is ignored
-function play(m,seat,msg){
-  const F=m.F;
-  if(msg.type==='again'){if(F.step!=='done'||m.w)return false;dealHand(m);return true;}
-  if(m.w||F.turn!==seat)return false;
-  const hand=F.hands[seat];
-  if(msg.type==='draw'&&F.step==='draw'){
-    const up=!!msg.up;if(up&&!F.pile.length)return false;
-    const c=up?F.pile.pop():F.stock.pop();
-    hand.push(c);F.drawn=c;F.banned=up?c:-1;F.step='discard';F.last={seat,k:'draw',up,c};
-  }else if(msg.type==='discard'&&F.step==='discard'){
-    const c=msg.card;if(!hand.includes(c)||c===F.banned)return false;
-    if(msg.knock&&best(hand.filter(x=>x!==c)).pts>10)return false;
-    hand.splice(hand.indexOf(c),1);F.pile.push(c);F.drawn=null;F.banned=-1;F.last={seat,k:'toss',c};
-    if(msg.knock)endHand(F,seat);else if(F.stock.length<=2)endHand(F,-1);else{F.turn=1-seat;F.step='draw';}
-    if(F.step==='done')F.wins.forEach((w,i)=>{if(w>=WIN)m.w=[m.a,m.b][i];});
-  }else return false;
-  return true;
+// count a finished hand once
+function count(){
+  const T=G.T,game=NIGHTS[G.k].game;
+  if(game.over(T.X)&&!T.counted){const s=game.score(T.X);T.total=T.total.map((v,i)=>v+s[i]);T.handNo++;T.counted=true;}
 }
-function move(msg){
-  const m=mine();if(!play(m,0,msg))return;
-  // once your match is decided, the other tables finish too
-  if(m.w)current().forEach(x=>{if(!x.w)x.w=Math.random()<.5?x.a:x.b;});
-  keep();drawTable();botSoon();
+function move(m){
+  const T=G.T,game=NIGHTS[G.k].game;
+  if(!game.act(T.X,0,m))return;
+  sel=[];
+  // the computers choose their passing cards right away
+  if(G.k==='hearts')while(T.X.phase==='pass')if(!game.act(T.X,game.turn(T.X),game.ai(T.X)))break;
+  drawTable();
 }
-// the computer takes its turn after a short pause, and waits while Help is open
+// computers move after a short pause, and wait while Help is open
 function botSoon(){
-  const t=token;
-  setTimeout(()=>{
-    if(t!==token||!D||!D.seated)return;
-    const m=mine(),F=m.F;if(m.w||F.step==='done'||F.turn!==1)return;
-    if($('#sheet'))return botSoon();
-    if(F.step==='draw'){
-      const top=F.pile[F.pile.length-1],hand=F.hands[1];
-      play(m,1,{type:'draw',up:top!==undefined&&bestDiscard([...hand,top],top).pts<best(hand).pts});
-    }else{
-      const pick=bestDiscard(F.hands[1],F.banned);
-      play(m,1,{type:'discard',card:pick.card,knock:pick.pts<=10});
-      if(m.w)current().forEach(x=>{if(!x.w)x.w=Math.random()<.5?x.a:x.b;});
-    }
-    keep();drawTable();botSoon();
-  },1200);
+  const t=++token;
+  setTimeout(function run(){
+    if(t!==token||mode!=='table')return;
+    if($('#sheet'))return void setTimeout(run,500);
+    const T=G.T,game=NIGHTS[G.k].game,s=game.turn(T.X);
+    if(s===null||s===0)return;
+    if(game.act(T.X,s,game.ai(T.X)))drawTable();
+  },1000);
 }
+function finishRound(myTotal){
+  const mine=G.T?G.T.table:-1;
+  const results=G.tables.map((names,i)=>i===mine?{names:G.T.names,total:myTotal}:{names,total:autoRound(G,names)});
+  const before=mine;G.T=null;applyRound(G,results);G.screen='results';G.before=before;resultsScreen();
+}
+function resultsScreen(){
+  mode='results';token++;keep();
+  if(G.done){
+    const w=winners(G),title=w.includes(G.me)?(w.length>1?'You tie for first!':`You win ${NIGHTS[G.k].name}!`):`${w.join(' and ')} ${w.length>1?'tie for first':'wins '+NIGHTS[G.k].name}`;
+    show(`<div class="mid"><h2>${title}</h2><p class="label">Final scores</p></div>${standingsTable(G,G.me)}<div class="stack"><button class="btn primary" id="next">All Game Nights</button></div>`);
+    return bind('#next',home);
+  }
+  const t=mineIndex(),where=t<0?'You sit out next round.':G.before<0?`Next round you are at Table ${t+1}.`:t<G.before?`You move up to Table ${t+1}.`:t>G.before?`You move down to Table ${t+1}.`:`You stay at Table ${t+1}.`;
+  show(`<div class="mid"><h2>Round ${G.round} finished</h2><p class="lead">${where}</p></div>${standingsTable(G,G.me)}<div class="stack"><button class="btn primary" id="next">Go to Round ${G.round+1}</button><button class="btn" id="out">Leave Game</button></div>`);
+  bind('#next',seatScreen);bind('#out',leaveAsk);
+}
+
+/* ---------- the card table ---------- */
+const sortSuit=(a,b)=>[2,1,0,3].indexOf(S(a))-[2,1,0,3].indexOf(S(b))||(R(a)||13)-(R(b)||13);
+function tableHead(){return `<div class="strip"><span><b>${NIGHTS[G.k].name}</b><br>Round ${G.round+1} of ${roundsOf(G)} · Table ${G.T.table+1}</span><button class="link" id="leave">Leave Game</button></div>`;}
 function drawTable(){
-  mode='table';
-  const m=mine(),v=viewFor(m.F,0),final=current().length===1;
-  const head=`<div class="strip"><span><b>Gin Night</b><br>${roundName(current().length)} · Table ${tableOf(m)}</span><button class="link" id="leave">Leave Game</button></div>`;
-  const bindOut=()=>bind('#leave',()=>ask('Leave game night?','This practice night will end.','Leave Game',home,'Stay'));
-  const score=`<p class="center">Hands won: you <b>${v.wins[0]}</b>, ${v.foe} <b>${v.wins[1]}</b></p>`;
+  mode='table';token++;count();
+  const T=G.T;
+  ({gin:drawGin,hearts:drawHearts,euchre:drawEuchre})[G.k](T,T.X);
+  bind('#leave',leaveAsk);
+  bind('#after',()=>{if(roundOver(G,T.total,T.handNo))return finishRound(T.total);dealNext();});
+  bind('#skip',()=>{autoHand(NIGHTS[G.k].game,T.X);sel=[];drawTable();});
+  keep();botSoon();
+}
+const skipLink=X=>NIGHTS[G.k].game.over(X)?'':'<button class="quiet" id="skip">Testing: finish this hand for me</button>';
+const afterButton=()=>`<div class="dock"><button class="btn primary" id="after">${roundOver(G,G.T.total,G.T.handNo)?'Finish the Round':'Deal the Next Hand'}</button></div>`;
+const handText=()=>`Hand ${Math.min(G.T.handNo+(G.T.counted?0:1),Math.max(handsOf(G),G.T.handNo+(G.T.counted?0:1)))} of ${Math.max(handsOf(G),G.T.handNo+(G.T.counted?0:1))}`;
+
+function drawGin(T,X){
+  const v=viewFor(X,0),foe=T.names[1];
+  const score=`<p class="center">Points this round: you <b>${T.total[0]}</b>, ${foe} <b>${T.total[1]}</b></p>`;
   if(v.step==='done'){
-    const r=v.result,who=r.iKnocked?'You':v.foe,won=m.w===D.name;
-    const title=r.deckOut?(r.tie?'Deck ran out. Dead even.':r.won?'Deck ran out. You win!':`Deck ran out. ${v.foe} wins.`):r.gin?`${who} went gin!`:r.won===r.iKnocked?`${who} knocked and won`:`${who} knocked and got beaten`;
-    const result=m.w?(won?(final?'You win Gin Night!':'You win the match!'):`${v.foe} wins the match. Good game.`):r.tie?'Nobody wins this one.':r.won?'You win the hand!':v.foe+' wins the hand.';
-    const label=!m.w?'Deal the Next Hand':won&&!final?'Go to the Next Round':'Play Again';
-    const hand=h=>`<div class="row">${h.melds.map(x=>`<div class="set">${x.map(c=>card(c)).join('')}</div>`).join('')}${[...h.rest].sort((a,b)=>a-b).map(c=>card(c)).join('')}</div>${h.laid&&h.laid.length?`<p class="center">Laid off: ${h.laid.map(nm).join(' ')}</p>`:''}`;
-    app.innerHTML=`${head}<h2>${title}</h2><div class="banner">${result}</div>
-    <p class="center">${v.foe}: <b>${pt(r.theirs.pts)}</b></p>${hand(r.theirs)}<p class="center">You: <b>${pt(r.mine.pts)}</b></p>${hand(r.mine)}${score}
-    <div class="dock"><button class="btn primary" id="again">${label}</button></div>`;
-    bindOut();
-    return bind('#again',()=>{
-      if(!m.w)return move({type:'again'});
-      if(won&&!final){D.rounds.push(pairs(current().map(x=>x.w).sort((a,b)=>(b===D.name)-(a===D.name))));keep();return seatScreen();}
-      home();
-    });
+    const r=v.result,who=r.iKnocked?'You':foe,got=gin.score(X);
+    const title=r.deckOut?(r.tie?'Deck ran out. Dead even.':r.won?'Deck ran out. You win!':`Deck ran out. ${foe} wins.`):r.gin?`${who} went gin!`:r.won===r.iKnocked?`${who} knocked and won`:`${who} knocked and got beaten`;
+    const cards=h=>`<div class="row">${h.melds.map(x=>`<div class="set">${x.map(c=>card(c)).join('')}</div>`).join('')}${[...h.rest].sort((a,b)=>a-b).map(c=>card(c)).join('')}</div>${h.laid&&h.laid.length?`<p class="center">Laid off: ${h.laid.map(nm).join(' ')}</p>`:''}`;
+    app.innerHTML=`${tableHead()}<h2>${title}</h2><div class="banner">${r.tie?'No points this hand.':r.won?`You get ${pt(got[0])}.`:`${foe} gets ${pt(got[1])}.`}</div>
+    <p class="center">${foe}: <b>${pt(r.theirs.pts)}</b> left over</p>${cards(r.theirs)}<p class="center">You: <b>${pt(r.mine.pts)}</b> left over</p>${cards(r.mine)}${score}${afterButton()}`;
+    return;
   }
   const got=best(v.hand),drawing=v.myTurn&&v.step==='draw',tossing=v.myTurn&&v.step==='discard';
-  if(!v.hand.includes(sel))sel=null;
-  const after=tossing&&sel!==null?best(v.hand.filter(c=>c!==sel)).pts:null;
-  const cls=c=>(c===sel?'sel':'')+(c===v.drawn?' new':'');
-  const rest=[...got.rest].sort((a,b)=>S(a)-S(b)||a-b);
-  const l=v.last,log=!l?(v.myTurn?'You go first.':v.foe+' goes first.'):l.k==='toss'?`${l.mine?'You':v.foe} threw away ${nm(l.c)}.`:l.mine?`You picked up ${nm(l.c)}.`:l.up?`${v.foe} took ${nm(l.c)}.`:`${v.foe} drew from the deck.`;
-  const banner=drawing?`${log} Your turn: tap the Deck or the face-up card.`:!v.myTurn?`${log} ${v.foe} is playing.`:sel===null?'Tap the card you want to throw away.':after===0?`Gin! Throw away ${nm(sel)} to win.`:after<=10?`Throwing ${nm(sel)} leaves ${pt(after)}. You can knock.`:`Throwing ${nm(sel)} leaves ${pt(after)}.`;
-  app.innerHTML=`${head}<div class="felt"><div class="center">Against <b>${v.foe}</b></div>
+  const chosen=v.hand.includes(sel[0])?sel[0]:null;
+  const after=tossing&&chosen!==null?best(v.hand.filter(c=>c!==chosen)).pts:null;
+  const cls=c=>(c===chosen?'sel':'')+(c===v.drawn?' new':'');
+  const rest=[...got.rest].sort(sortSuit);
+  const l=v.last,log=!l?(v.myTurn?'You go first.':foe+' goes first.'):l.k==='toss'?`${l.mine?'You':foe} threw away ${nm(l.c)}.`:l.mine?`You picked up ${nm(l.c)}.`:l.up?`${foe} took ${nm(l.c)}.`:`${foe} drew from the deck.`;
+  const banner=warn||(drawing?`${log} Your turn: tap the Deck or the face-up card.`:!v.myTurn?`${log} ${foe} is playing.`:chosen===null?'Tap the card you want to throw away.':after===0?`Gin! Throw away ${nm(chosen)} to win.`:after<=10?`Throwing ${nm(chosen)} leaves ${pt(after)}. You can knock.`:`Throwing ${nm(chosen)} leaves ${pt(after)}.`);warn='';
+  app.innerHTML=`${tableHead()}<div class="felt"><div class="center">${handText()} · Against <b>${foe}</b></div>
   <div class="piles"><figure><button class="card back ${drawing?'go':''}" id="stock" aria-label="Deck"></button><figcaption>Deck</figcaption></figure><figure>${v.top!==null?card(v.top,drawing?'go':'','button','id="up"'):'<div class="card empty"></div>'}<figcaption>Face up</figcaption></figure></div>
   <div class="banner">${banner}</div>
   <div class="row" id="hand">${got.melds.map(x=>`<div class="set">${x.map(c=>card(c,cls(c),'button')).join('')}</div>`).join('')}${rest.map(c=>card(c,cls(c),'button')).join('')}</div>
-  <div class="actions under"><button class="btn" id="toss" ${tossing&&sel!==null?'':'disabled'}>Throw Away</button><button class="btn red" id="knock" ${after!==null&&after<=10?'':'disabled'}>${after===0?'Gin!':'Knock'}</button></div>
-  <div class="center">Green bar means matched.<br>Unmatched: <b>${pt(got.pts)}</b></div></div>
-  ${score}`;
-  bindOut();
+  <div class="actions under"><button class="btn" id="toss" ${tossing&&chosen!==null?'':'disabled'}>Throw Away</button><button class="btn red" id="knock" ${after!==null&&after<=10?'':'disabled'}>${after===0?'Gin!':'Knock'}</button></div>
+  <div class="center">Green bar means matched.<br>Unmatched: <b>${pt(got.pts)}</b></div></div>${score}${skipLink(X)}`;
   if(drawing){bind('#stock',()=>move({type:'draw',up:false}));bind('#up',()=>move({type:'draw',up:true}));}
-  bind('#hand button.card',b=>{if(!tossing){if(drawing)$('.banner').textContent='Take a card first: tap the Deck or the face-up card.';return;}const c=+b.dataset.c;if(c===v.banned){$('.banner').textContent='You just picked that up. Choose a different card.';return;}sel=c;drawTable();});
-  const toss=knock=>{if(sel===null)return;const c=sel;sel=null;move({type:'discard',card:c,knock});};
+  bind('#hand button.card',b=>{
+    if(!tossing){if(drawing)$('.banner').textContent='Take a card first: tap the Deck or the face-up card.';return;}
+    const c=+b.dataset.c;if(c===v.banned){warn='You just picked that up. Choose a different card.';return drawTable();}
+    sel=[c];drawTable();
+  });
+  const toss=knock=>{if(chosen!==null)move({type:'discard',card:chosen,knock});};
   bind('#toss',()=>toss(false));bind('#knock',()=>toss(true));
 }
 
-/* ===== a sample of the host's screen ===== */
-function hostStart(){H=[pairs(shuffle([...POOL]).slice(0,8))];drawHost(true);}
-function drawHost(top){
+// the seats in a row: the others left to right, then you
+function seatRow(T,X,extra){
+  const n=T.names.length,order=[...Array(n).keys()].slice(1).concat(0);
+  return `<div class="seats" style="--n:${n}">${order.map(s=>{
+    const played=(X.trick||[]).find(t=>t.seat===s);
+    return `<div class="${X.phase==='trick'&&X.win===s?'win':''}"><b>${s===0?'You':T.names[s]}</b>${played?card(played.c):'<div class="card empty"></div>'}<span>${extra(s)}</span></div>`;
+  }).join('')}</div>`;
+}
+const whoIs=(T,s)=>s===0?'You':T.names[s];
+
+function drawHearts(T,X){
+  const n=T.names.length,passing=X.phase==='pass',turn=X.phase==='play'&&X.turn===0;
+  const way=!X.dir?'No passing':n===4&&X.dir===2?'Pass across':X.dir===1?'Pass left':'Pass right';
+  const roundLine=`<p class="center">Penalty points this round (low is good): ${T.names.map((p,i)=>`${whoIs(T,i)} <b>${T.total[i]}</b>`).join(', ')}</p>`;
+  if(X.phase==='done'){
+    app.innerHTML=`${tableHead()}<h2>${X.moon!==undefined?`${whoIs(T,X.moon)} took them all!`:'Hand finished'}</h2><div class="banner">${X.moon!==undefined?'Everyone else gets 26 points.':`You took ${pt(X.pts[0])} this hand.`}</div>
+    <table>${T.names.map((p,i)=>`<tr class="${i?'':'me'}"><td>${whoIs(T,i)}</td><td>${X.pts[i]}</td></tr>`).join('')}</table>${roundLine}${afterButton()}`;
+    return;
+  }
+  const hand=[...X.hands[0]].sort(sortSuit),legal=turn?hearts.legal(X,0):hand;
+  sel=sel.filter(c=>hand.includes(c));
+  const banner=warn||(passing?`Choose 3 cards to pass ${way.replace('Pass ','')}. ${sel.length} chosen.`
+    :X.phase==='trick'?`${whoIs(T,X.win)} ${X.win?'takes':'take'} the trick.`
+    :turn?(X.got.length?`You received ${X.got.map(nm).join(' ')}. `:'')+(X.first&&!X.trick.length?`Start with ${nm(X.need)}.`:'Your turn.')
+    :`${T.names[X.turn]} is playing.`);warn='';
+  const button=passing?`<button class="btn" id="pass" ${sel.length===3?'':'disabled'}>Pass These 3 Cards</button>`
+    :X.phase==='trick'?`<button class="btn" id="next">${X.hands[0].length?'Next Trick':'See the Score'}</button>`
+    :`<button class="btn" id="play" ${turn&&sel.length?'':'disabled'}>Play This Card</button>`;
+  app.innerHTML=`${tableHead()}<div class="felt"><div class="center">${handText()} · ${way}</div>
+  ${seatRow(T,X,s=>`${X.pts[s]} pts`)}<div class="banner">${banner}</div>
+  <div class="row many" id="hand">${hand.map(c=>card(c,(sel.includes(c)?'sel':'')+(turn&&!legal.includes(c)?' off':''),'button')).join('')}</div>
+  <div class="actions under">${button}</div></div>${roundLine}${skipLink(X)}`;
+  bind('#hand button.card',b=>{
+    const c=+b.dataset.c;
+    if(passing){sel=sel.includes(c)?sel.filter(x=>x!==c):[...sel,c].slice(-3);return drawTable();}
+    if(!turn)return;
+    if(!legal.includes(c)){
+      warn=X.trick.length&&legal.every(x=>S(x)===S(X.trick[0].c))?`You must follow ${SUITNAME[S(X.trick[0].c)]}.`:X.first?'You cannot play that on the first trick.':'Hearts have not been played yet, so you cannot lead one.';
+      return drawTable();
+    }
+    sel=[c];drawTable();
+  });
+  bind('#pass',()=>move({type:'pass',cards:sel}));bind('#next',()=>move({type:'next'}));
+  bind('#play',()=>{if(sel.length)move({type:'play',card:sel[0]});});
+}
+
+function drawEuchre(T,X){
+  const turn=X.turn===0&&['bid1','bid2','discard','play'].includes(X.phase),t=X.trump;
+  const suit=s=>`${SUITS[s]} ${SUITNAME[s]}`;
+  const roundLine=`<p class="center">This round: your team <b>${T.total[0]}</b>, ${T.names[1]} and ${T.names[3]} <b>${T.total[1]}</b></p>`;
+  if(X.phase==='done'){
+    const m=X.made,ours=m.winners===0;
+    app.innerHTML=`${tableHead()}<h2>${ours?'Your team scores':'They score'} ${m.p}</h2><div class="banner">${m.team===0?'Your team':'The other team'} picked ${suit(t)} and took ${m.took} of 5 tricks${X.alone?' playing alone':''}.</div>${roundLine}${afterButton()}`;
+    return;
+  }
+  const hand=[...X.hands[0]].sort((a,b)=>{
+    if(t===null)return sortSuit(a,b);
+    const x=esuit(a,t),y=esuit(b,t);return (y===t)-(x===t)||x-y||(x===t?trumpRank(b,t)-trumpRank(a,t):EV[R(b)]-EV[R(a)]);
+  });
+  const out=euchre.sits(X,0),legal=turn&&X.phase==='play'?euchre.legal(X,0):hand;
+  const chosen=hand.includes(sel[0])?sel[0]:null;
+  const dealer=X.dealer===0?'you':T.names[X.dealer];
+  const top=t===null?`Turned up: ${card(X.up,'mini')} ${X.phase==='bid2'?'<br>Turned down. Name another suit.':''}`:`Trump: <b>${suit(t)}</b>, picked by ${whoIs(T,X.maker)}${X.alone?' (alone)':''}`;
+  const banner=warn||(X.phase==='trick'?`${whoIs(T,X.win)} ${X.win?'takes':'take'} the trick.`
+    :out?'Your partner is playing this one alone.'
+    :!turn?`${T.names[X.turn]} is ${X.phase==='play'?'playing':X.phase==='discard'?'throwing a card away':'deciding'}.`
+    :X.phase==='bid1'?(X.dealer===0?'You are the dealer. Pick it up, or pass.':`Order ${dealer} to pick it up, or pass.`)
+    :X.phase==='bid2'?(X.dealer===0?'You are the dealer, so you must pick a suit.':'Pick a suit, or pass.')
+    :X.phase==='discard'?'You picked it up. Tap one card to throw away.':'Your turn.');warn='';
+  let buttons;
+  if(turn&&X.phase==='bid1')buttons=`<button class="btn" id="pass">Pass</button><button class="btn" id="order">${X.dealer===0?'Pick It Up':'Order It Up'}</button><button class="btn" id="alone">Go Alone</button>`;
+  else if(turn&&X.phase==='bid2')buttons=[0,1,2,3].filter(s=>s!==S(X.up)).map(s=>`<button class="btn" data-suit="${s}">${suit(s)}</button>`).join('')+`${X.dealer===0?'':'<button class="btn" id="pass">Pass</button>'}<button class="btn ${sel.includes('alone')?'red':''}" id="toggle" aria-pressed="${sel.includes('alone')}">Go Alone: ${sel.includes('alone')?'Yes':'No'}</button>`;
+  else if(X.phase==='discard'&&turn)buttons=`<button class="btn" id="toss" ${chosen!==null?'':'disabled'}>Throw Away</button>`;
+  else if(X.phase==='trick')buttons=`<button class="btn" id="next">${X.tricks[0]+X.tricks[1]<5?'Next Trick':'See the Score'}</button>`;
+  else if(X.phase!=='play')buttons='<button class="btn" disabled>Please Wait</button>';
+  else buttons=`<button class="btn" id="play" ${turn&&chosen!==null?'':'disabled'}>Play This Card</button>`;
+  app.innerHTML=`${tableHead()}<div class="felt"><div class="center">${handText()} · Dealer: ${dealer}</div><div class="center trump">${top}</div>
+  ${seatRow(T,X,s=>s===2?'partner':'&nbsp;')}<div class="banner">${banner}</div>
+  <div class="row" id="hand">${hand.map(c=>card(c,(chosen===c?'sel':'')+(turn&&X.phase==='play'&&!legal.includes(c)?' off':''),'button')).join('')}</div>
+  <div class="actions under wrapit">${buttons}</div>
+  <div class="center">Tricks: your team <b>${X.tricks[0]}</b>, other team <b>${X.tricks[1]}</b></div></div>${roundLine}${skipLink(X)}`;
+  bind('#hand button.card',b=>{
+    if(!turn||!['play','discard'].includes(X.phase))return;
+    const c=+b.dataset.c;
+    if(!legal.includes(c)){warn=`You must follow ${SUITNAME[esuit(X.trick[0].c,t)]}.`;return drawTable();}
+    sel=[c];drawTable();
+  });
+  bind('#pass',()=>move({type:'pass'}));bind('#order',()=>move({type:'order'}));bind('#alone',()=>move({type:'order',alone:true}));
+  bind('[data-suit]',b=>move({type:'call',suit:+b.dataset.suit,alone:sel.includes('alone')}));
+  bind('#toggle',()=>{sel=sel.includes('alone')?[]:['alone'];drawTable();});
+  bind('#toss',()=>{if(chosen!==null)move({type:'discard',card:chosen});});
+  bind('#next',()=>move({type:'next'}));bind('#play',()=>{if(chosen!==null)move({type:'play',card:chosen});});
+}
+
+/* ---------- the host screen: run a night with real cards ---------- */
+function hostSetup(k){
+  mode='host';token++;G=null;H=null;
+  show(`<button class="crumb" id="back">‹ ${NIGHTS[k].name}</button><h2>Host Screen</h2><p class="lead">Type one name per line.</p>
+  <textarea id="names" rows="8" aria-label="Player names">${POOL.slice(0,pick.n).join('\n')}</textarea>
+  <div class="banner" id="msg">For running a night with real cards.</div>
+  <div class="stack"><button class="btn primary" id="go">Make the Tables</button></div>`);
+  bind('#back',()=>setup(k));
+  bind('#go',()=>{
+    const names=$('#names').value.split(/[\n,]/).map(cleanName).filter(Boolean),need=k==='gin'?2:k==='hearts'?3:4,msg=t=>$('#msg').textContent=t;
+    if(names.length<need)return msg(`Add at least ${need} names.`);
+    if(names.length>64)return msg('A night holds up to 64 players.');
+    if(new Set(names.map(n=>n.toLowerCase())).size!==names.length)return msg('Two names are the same. Add a last initial.');
+    H=newNight(k,names,true);hostRound();
+  });
+}
+function hostRound(){
   mode='host';token++;
-  const y=scrollY,round=H[H.length-1],done=round.every(m=>m.w),champ=round.length===1&&round[0].w;
-  app.innerHTML=`<button class="crumb" id="back">‹ Home</button><h2>${champ?champ+' wins Gin Night!':roundName(round.length)}</h2>
-  <p class="center small">A sample of what the host sees.</p>
-  ${round.map((m,i)=>`<div class="match"><p class="label">Table ${i+1}</p><p class="vs">${m.a} and ${m.b}</p>
-    ${m.w?`<p class="center"><b>${m.w} won</b></p>`:`<p class="center">Playing now</p><button class="quiet" data-rec="${i}">Record a winner</button>`}</div>`).join('')}
-  <div class="stack">${champ?'<button class="btn primary" id="again">Start Over</button>':`<button class="btn primary" id="adv" ${done?'':'disabled'}>Start the Next Round</button>`}</div>`;
-  scrollTo(0,top?0:y);
-  bind('#back',home);bind('#again',hostStart);
-  bind('#adv',()=>{H.push(pairs(round.map(m=>m.w)));drawHost(true);});
-  bind('[data-rec]',b=>{
-    const m=round[+b.dataset.rec];
-    openSheet(`<div class="mid"><h2>Who won?</h2><div class="stack"><button class="btn" id="wa">${m.a} won</button><button class="btn" id="wb">${m.b} won</button><button class="btn primary" id="no">Go Back</button></div></div>`);
-    $('#no').onclick=closeSheet;
-    const set=n=>{closeSheet();m.w=n;drawHost();};
-    $('#wa').onclick=()=>set(m.a);$('#wb').onclick=()=>set(m.b);
+  const k=H.k,leave=()=>ask('End this night?','The scores will be erased.','End the Night',home,'Keep Going');
+  if(H.done){
+    const w=winners(H);
+    show(`<div class="mid"><h2>${w.join(' and ')} ${w.length>1?'tie for first':'wins '+NIGHTS[k].name}</h2><p class="label">Final scores</p></div>${standingsTable(H)}<div class="stack"><button class="btn primary" id="done">All Game Nights</button></div>`);
+    return bind('#done',home);
+  }
+  const label=k==='hearts'?'Penalty points':k==='euchre'?'Team points':'Points';
+  const box=(key,title)=>`<label class="score"><span>${title}</span><input inputmode="numeric" pattern="[0-9]*" maxlength="3" data-key="${key}" aria-label="${label} for ${title}"></label>`;
+  show(`<button class="crumb" id="back">‹ End the Night</button><h2>Round ${H.round+1} of ${roundsOf(H)}</h2><p class="lead">${label} for each table. Play ${handsOf(H)} hands.</p>
+  ${H.tables.map((t,i)=>`<div class="match"><p class="label">Table ${i+1}</p>${k==='euchre'?box(i+'-0',`${t[0]} and ${t[2]}`)+box(i+'-1',`${t[1]} and ${t[3]}`):t.map((n,j)=>box(i+'-'+j,n)).join('')}</div>`).join('')}
+  ${H.sitters.length?`<p class="center">Sitting out: <b>${H.sitters.join(', ')}</b></p>`:''}
+  <div class="banner" id="msg">Type every score, then finish the round.</div><div class="stack"><button class="btn primary" id="finish">Finish the Round</button></div>
+  ${H.round?`<h3>Standings</h3>${standingsTable(H)}`:''}`);
+  bind('#back',leave);
+  bind('#finish',()=>{
+    const v={};for(const e of all('[data-key]')){const x=e.value.trim();if(!/^\d+$/.test(x))return void($('#msg').textContent='Some scores are still empty.');v[e.dataset.key]=+x;}
+    if(k==='euchre'&&H.tables.some((t,i)=>v[i+'-0']===v[i+'-1']))return void($('#msg').textContent='A table is tied. Play one more hand there.');
+    applyRound(H,H.tables.map((names,i)=>({names,total:names.map((n,j)=>v[i+'-'+(k==='euchre'?j%2:j)])})));
+    hostRound();
   });
 }
 
 /* ===== start ===== */
 startControls();
-D=disk.get(SAVE);
-if(D&&D.rounds){if(D.seated&&mine().F){drawTable();botSoon();}else seatScreen();}
-else home();
+const saved=disk.get(SAVE);
+if(saved&&NIGHTS[saved.k]&&saved.me){
+  G=saved;
+  if(G.screen==='table'&&G.T&&G.T.X)drawTable();else if(G.screen==='results')resultsScreen();else seatScreen();
+}else home();
 </script>
 </body>
 </html>
